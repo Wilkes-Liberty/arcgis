@@ -1,0 +1,9 @@
+viewer:
+  css:
+    component:
+      css/arcgis.css: {}
+  js:
+    js/arcgis.js: {}
+  dependencies:
+    - core/drupal
+    - core/once

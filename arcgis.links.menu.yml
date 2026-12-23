@@ -1,0 +1,5 @@
+arcgis.settings:
+  title: ArcGIS
+  description: 'Approve public maps and scenes and choose how viewers load.'
+  parent: system.admin_config_media
+  route_name: arcgis.settings

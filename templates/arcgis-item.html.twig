@@ -1,0 +1,12 @@
+{#
+/**
+ * @file
+ * The text and item link remain available independently of the SDK.
+ */
+#}
+<figure{{ attributes.addClass('arcgis-item') }}>
+  <figcaption>
+    <p>{{ alternative }}</p>
+    <a href="{{ source }}">{{ 'View @name on ArcGIS Online'|t({'@name': name}) }}</a>
+  </figcaption>
+</figure>

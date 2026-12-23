@@ -1,0 +1,4 @@
+administer arcgis:
+  title: 'Manage ArcGIS items and viewer settings'
+  description: 'Approve external content and control when visitor browsers contact ArcGIS.'
+  restrict access: true

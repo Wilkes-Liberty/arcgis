@@ -1,0 +1,49 @@
+# Verification
+
+On a disposable Drupal installation with core development dependencies, set
+SIMPLETEST_BASE_URL, SIMPLETEST_DB and BROWSERTEST_OUTPUT_DIRECTORY for
+that installation. From the Composer root, adapt the module path as needed.
+
+```sh
+module=web/modules/contrib/arcgis
+vendor/bin/phpunit -c web/core/phpunit.xml.dist "$module/tests/src/Functional"
+vendor/bin/phpcs --standard=Drupal,DrupalPractice --extensions=php,module,yml "$module"
+vendor/bin/phpstan analyse -c "$module/phpstan.neon.dist"
+```
+
+The functional tests exercise the real catalog and block forms, invalid input,
+authorization, revocation, loading policy, and a Layout Builder page override.
+They make no requests to Esri.
+
+## Browser acceptance
+
+Use two public examples that you have reviewed. Example item pages from
+Esri's JavaScript team are [Los Angeles parks and trails](https://www.arcgis.com/home/item.html?id=237b9584339446a0b56317b5962a4971)
+and [Mount Vesuvius](https://www.arcgis.com/home/item.html?id=5a392557cffb485f8fe004e668e9edc0).
+These external examples may change. They are not installed with the module.
+
+1. Place the map with automatic loading. Use bounds
+   `-118.55,33.9,-118.20,34.2`. Place the scene on request. Check the map
+   centers near longitude -118.375 and the scene waits for interaction.
+2. At desktop and narrow mobile widths, check that both controls and credits
+   fit. Test zoom, pan, legend and layers. Tab into and out of each view,
+   collapse it with Space, reopen with Enter and verify focus remains usable.
+3. Verify the text, source and status announcements with a screen reader.
+   Compare the data alternative with the actual information in each layer.
+4. Disable JavaScript and check the descriptions and source links. Block the
+   SDK and check the recovery message. Block a data layer and verify the
+   partial-data warning and absence of sign-in prompts.
+5. Enable aggregation, reattach Drupal behaviors, remove the containing AJAX
+   fragment while loading and verify no duplicate controls or orphaned views.
+6. Disable the interactive viewer, then revoke approval. Verify each change
+   as an anonymous visitor with page caches enabled.
+
+## Optional Playwright tests
+
+Use an English-language test page containing only the two sample placements
+described above. With an existing Playwright installation and WebGL enabled,
+run the following from the module directory. No browser dependency is shipped.
+
+```sh
+ARCGIS_TEST_URL=https://example.org/test-page npx playwright test tests/viewer.spec.cjs --timeout=150000
+```

@@ -1,0 +1,147 @@
+<?php
+
+namespace Drupal\arcgis\Form;
+
+use Drupal\Core\Form\ConfigFormBase;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
+
+/**
+ * Manages explicit approvals without fetching user-supplied URLs.
+ */
+final class CatalogForm extends ConfigFormBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getFormId(): string {
+    return 'arcgis_catalog';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function getEditableConfigNames(): array {
+    return ['arcgis.settings'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildForm(array $form, FormStateInterface $form_state): array {
+    $settings = $this->config('arcgis.settings');
+    $form['help'] = [
+      '#markup' => $this->t('Verify each item and its layers while signed out. Check the publisher, terms and accessible alternatives. Place approved items using the ArcGIS block in Block layout or Layout Builder.'),
+    ];
+    $form['items'] = [
+      '#type' => 'table',
+      '#caption' => $this->t('Approved items'),
+      '#header' => [$this->t('ArcGIS Online item'), $this->t('Type'), $this->t('Remove approval')],
+      '#empty' => $this->t('Add your first public item below.'),
+    ];
+    foreach ($settings->get('catalog') as $id => $entry) {
+      $form['items'][$id]['name'] = [
+        '#type' => 'link',
+        '#title' => $entry['name'],
+        '#url' => Url::fromUri('https://www.arcgis.com/home/item.html', ['query' => ['id' => $id]]),
+      ];
+      $form['items'][$id]['kind'] = [
+        '#plain_text' => $entry['kind'] === 'scene' ? $this->t('Web Scene') : $this->t('Web Map'),
+      ];
+      $form['items'][$id]['remove'] = [
+        '#type' => 'checkbox',
+        '#title' => $this->t('Remove @name', ['@name' => $entry['name']]),
+        '#title_display' => 'invisible',
+      ];
+    }
+    $form['add'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Approve a public item'),
+      '#open' => !$settings->get('catalog'),
+      '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, remove its approval and add the same ID again.'),
+    ];
+    $form['add']['identifier'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Item ID'),
+      '#maxlength' => 32,
+      '#description' => $this->t('Copy the 32 hexadecimal characters after id= on the ArcGIS Online item page. Do not paste a URL or token.'),
+    ];
+    $form['add']['name'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Item name'),
+      '#description' => $this->t('Use a short, distinct title for the block picker and public source link.'),
+    ];
+    $form['add']['kind'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Item type'),
+      '#options' => ['map' => $this->t('Web Map'), 'scene' => $this->t('Web Scene')],
+    ];
+    $form['policy'] = [
+      '#type' => 'fieldset',
+      '#title' => $this->t('Display settings'),
+      '#description' => $this->t('Interactive views contact Esri and layer providers. Turn off interactive views to keep only descriptions and links, regardless of block preferences.'),
+    ];
+    foreach ([
+      'interactive' => $this->t('Enable interactive views'),
+      'autoload' => $this->t('Load automatically unless a block specifies otherwise'),
+      'legend' => $this->t('Include a legend'),
+      'layers' => $this->t('Include a layer list'),
+    ] as $key => $title) {
+      $form['policy'][$key] = [
+        '#type' => 'checkbox',
+        '#title' => $title,
+        '#default_value' => $settings->get($key),
+      ];
+    }
+    return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state): void {
+    parent::validateForm($form, $form_state);
+    $id = strtolower(trim($form_state->getValue('identifier')));
+    $name = trim($form_state->getValue('name'));
+    if ($id !== '' || $name !== '') {
+      if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
+        $form_state->setErrorByName('identifier', $this->t('Enter a valid ArcGIS Online item ID.'));
+      }
+      if ($name === '' || strip_tags($name) !== $name) {
+        $form_state->setErrorByName('name', $this->t('Enter a plain text name.'));
+      }
+      if (isset($this->config('arcgis.settings')->get('catalog')[$id]) &&
+        !$form_state->getValue(['items', $id, 'remove'])) {
+        $form_state->setErrorByName('identifier', $this->t('This item is already approved.'));
+      }
+      $form_state->setValue('identifier', $id);
+      $form_state->setValue('name', $name);
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitForm(array &$form, FormStateInterface $form_state): void {
+    $config = $this->config('arcgis.settings');
+    $catalog = $config->get('catalog');
+    foreach (array_keys($catalog) as $id) {
+      if ($form_state->getValue(['items', $id, 'remove'])) {
+        unset($catalog[$id]);
+      }
+    }
+    $id = $form_state->getValue('identifier');
+    if ($id !== '') {
+      $catalog[$id] = [
+        'name' => $form_state->getValue('name'),
+        'kind' => $form_state->getValue('kind'),
+      ];
+    }
+    foreach (['interactive', 'autoload', 'legend', 'layers'] as $key) {
+      $config->set($key, (bool) $form_state->getValue($key));
+    }
+    $config->set('catalog', $catalog)->save();
+    parent::submitForm($form, $form_state);
+  }
+
+}

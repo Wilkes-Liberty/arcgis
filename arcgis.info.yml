@@ -1,0 +1,6 @@
+name: ArcGIS
+type: module
+description: 'Place approved public ArcGIS Online maps and scenes in blocks.'
+package: Geospatial
+core_version_requirement: ^10.3 || ^11
+configure: arcgis.settings

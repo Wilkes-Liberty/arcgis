@@ -1,0 +1,7 @@
+arcgis.settings:
+  path: '/admin/config/media/arcgis'
+  defaults:
+    _form: '\Drupal\arcgis\Form\CatalogForm'
+    _title: 'ArcGIS'
+  requirements:
+    _permission: 'administer arcgis'

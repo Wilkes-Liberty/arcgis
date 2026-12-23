@@ -1,0 +1,44 @@
+arcgis.settings:
+  type: config_object
+  label: 'ArcGIS preferences'
+  mapping:
+    interactive:
+      type: boolean
+      label: 'Enable interactive views'
+    autoload:
+      type: boolean
+      label: 'Load on page open'
+    legend:
+      type: boolean
+      label: 'Show legend'
+    layers:
+      type: boolean
+      label: 'Show layer list'
+    catalog:
+      type: sequence
+      label: 'Approved items'
+      sequence:
+        type: mapping
+        mapping:
+          name:
+            type: label
+            label: 'Item name'
+          kind:
+            type: string
+            label: 'Viewer type'
+block.settings.arcgis_item:
+  type: block_settings
+  label: 'ArcGIS item'
+  mapping:
+    portal_id:
+      type: string
+      label: 'ArcGIS Online item ID'
+    alternative:
+      type: text
+      label: 'Text alternative'
+    loading:
+      type: string
+      label: 'Loading preference'
+    bounds:
+      type: string
+      label: 'WGS 84 bounds'

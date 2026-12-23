@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * @file
+ * Theme hooks for public ArcGIS content.
+ */
+
+/**
+ * Implements hook_theme().
+ */
+function arcgis_theme(): array {
+  return [
+    'arcgis_item' => [
+      'variables' => [
+        'name' => NULL,
+        'alternative' => NULL,
+        'source' => NULL,
+        'attributes' => [],
+      ],
+    ],
+  ];
+}
