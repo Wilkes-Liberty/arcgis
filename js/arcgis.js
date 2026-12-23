@@ -3,7 +3,14 @@
  * Enhances public item descriptions with an optional interactive view.
  */
 
+/**
+ * @param {object} Drupal
+ *   Drupal behavior and translation API.
+ * @param {Function} once
+ *   Drupal behavior initialization guard.
+ */
 ((Drupal, once) => {
+  const sdkBase = 'https://js.arcgis.com/5.1/';
   const cleanups = new WeakMap();
   let components;
 
@@ -20,12 +27,12 @@
       if (window.$arcgis || window.esriConfig?.request?.useIdentity) {
         throw new Error('A separate ArcGIS session is active.');
       }
-      window.esriConfig ??= {};
-      window.esriConfig.request ??= {};
+      window.esriConfig = window.esriConfig || {};
+      window.esriConfig.request = window.esriConfig.request || {};
       window.esriConfig.request.useIdentity = false;
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'https://js.arcgis.com/5.1/esri/themes/light/main.css';
+      style.href = `${sdkBase}esri/themes/light/main.css`;
       const theme = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;
@@ -34,8 +41,8 @@
       components = Promise.all([
         theme,
         // The core bootstrap registers import mappings for map components.
-        import('https://js.arcgis.com/5.1/core.js').then(() =>
-          import('https://js.arcgis.com/5.1/map-components/index.js'),
+        import(`${sdkBase}core.js`).then(
+          () => import(`${sdkBase}map-components/index.js`),
         ),
       ]).catch((error) => {
         style.remove();
@@ -49,6 +56,12 @@
   function enhance(figure) {
     const data = figure.dataset;
     const scene = data.arcgisKind === 'scene';
+    if (
+      !/^[a-f0-9]{32}$/.test(data.arcgisId) ||
+      (!scene && data.arcgisKind !== 'map')
+    ) {
+      return;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'button arcgis-item__toggle';
@@ -65,20 +78,28 @@
       active = null;
       viewport.replaceChildren();
       message.textContent = '';
-      button.textContent = scene ? Drupal.t('Show scene') : Drupal.t('Show map');
+      button.textContent = scene
+        ? Drupal.t('Show scene')
+        : Drupal.t('Show map');
       button.setAttribute('aria-expanded', 'false');
     }
 
     async function expand() {
-      const view = document.createElement(scene ? 'arcgis-scene' : 'arcgis-map');
+      const view = document.createElement(
+        scene ? 'arcgis-scene' : 'arcgis-map',
+      );
       active = view;
-      button.textContent = scene ? Drupal.t('Hide scene') : Drupal.t('Hide map');
+      button.textContent = scene
+        ? Drupal.t('Hide scene')
+        : Drupal.t('Hide map');
       button.setAttribute('aria-expanded', 'true');
       message.textContent = Drupal.t('Loading interactive view…');
       const unavailable = () => {
         if (active === view) {
           collapse();
-          message.textContent = Drupal.t('Unable to load this view. Try again or open the original item above.');
+          message.textContent = Drupal.t(
+            'Unable to load this view. Try again or open the original item above.',
+          );
         }
       };
       timeout = window.setTimeout(unavailable, 60000);
@@ -98,47 +119,105 @@
           return component;
         };
         add('arcgis-zoom', 'top-left');
-        add('arcgis-home', 'top-left');
+        const home = add('arcgis-home', 'top-left');
         if (data.arcgisLegend === '1') {
           add('arcgis-legend', '', add('arcgis-expand', 'top-right'));
         }
         if (data.arcgisLayers === '1') {
           add('arcgis-layer-list', '', add('arcgis-expand', 'top-right'));
         }
-        view.addEventListener('arcgisViewReadyChange', async () => {
-          if (active !== view || !view.view?.ready) {
-            return;
-          }
-          clearTimeout(timeout);
-          message.textContent = Drupal.t('Use the arrow keys to pan and plus or minus to zoom.');
-          if (!scene && data.arcgisBounds) {
-            const [xmin, ymin, xmax, ymax] = data.arcgisBounds.split(',').map(Number);
-            const extent = { xmin, ymin, xmax, ymax, spatialReference: { wkid: 4326 } };
-            try {
-              const Extent = await window.$arcgis.import('@arcgis/core/geometry/Extent.js');
-              if (active === view) {
-                await view.view.goTo(new Extent(extent), { animate: false });
-              }
+        view.addEventListener(
+          'arcgisViewReadyChange',
+          async () => {
+            if (active !== view || !view.view?.ready) {
+              return;
             }
-            catch {
-              if (active === view) {
-                message.textContent = Drupal.t('The requested extent is unavailable. Check the original view above.');
-              }
+            if (view.view.fatalError) {
+              unavailable();
+              return;
             }
-          }
-          // A public item may contain layers with different access rules.
-          if (active === view) {
-            const results = await Promise.allSettled(
-              view.view.map.layers.toArray().map((layer) => layer.load()),
+            clearTimeout(timeout);
+            // Let the page scroll while the pointer crosses an embedded map.
+            view.view.navigation.mouseWheelZoomEnabled = false;
+            message.textContent = Drupal.t(
+              'Use the arrow keys to pan and plus or minus to zoom.',
             );
-            if (active === view && results.some((result) => result.status === 'rejected')) {
-              message.textContent = Drupal.t('Some layers are unavailable. Check the original item for details.');
+            if (!scene && data.arcgisBounds) {
+              const [xmin, ymin, xmax, ymax] = data.arcgisBounds
+                .split(',')
+                .map(Number);
+              const extent = {
+                xmin,
+                ymin,
+                xmax,
+                ymax,
+                spatialReference: { wkid: 4326 },
+              };
+              try {
+                const Extent = await window.$arcgis.import(
+                  '@arcgis/core/geometry/Extent.js',
+                );
+                if (active === view) {
+                  await view.view.goTo(new Extent(extent), { animate: false });
+                }
+              } catch {
+                if (active === view) {
+                  message.textContent = Drupal.t(
+                    'The requested extent is unavailable. Check the original view above.',
+                  );
+                }
+              }
             }
-          }
-        }, { once: true });
+            // A public item may contain layers with different access rules.
+            if (active === view) {
+              const layers = view.view.map.layers.toArray();
+              // Keep scale-dependent overlays visible on narrow screens.
+              if (!scene && !data.arcgisBounds) {
+                const limits = layers
+                  .filter((layer) => layer.visible)
+                  .map((layer) => layer.minScale);
+                if (
+                  limits.length &&
+                  limits.every((limit) => limit > 0 && limit < view.view.scale)
+                ) {
+                  try {
+                    await view.view.goTo(
+                      { scale: Math.max(...limits) * 0.99 },
+                      { animate: false },
+                    );
+                  } catch {
+                    // Navigation may have been interrupted by the visitor.
+                  }
+                }
+              }
+              if (active !== view) {
+                return;
+              }
+              home.viewpoint = view.view.viewpoint.clone();
+              const results = await Promise.allSettled(
+                layers.map((layer) => layer.load()),
+              );
+              if (
+                active === view &&
+                results.some((result) => result.status === 'rejected')
+              ) {
+                if (results.every((result) => result.status === 'rejected')) {
+                  collapse();
+                  message.textContent = Drupal.t(
+                    'All data layers are unavailable. Check the original item above.',
+                  );
+                } else {
+                  message.textContent = Drupal.t(
+                    'Some layers are unavailable. Check the original item for details.',
+                  );
+                }
+              }
+            }
+          },
+          { once: true },
+        );
         viewport.append(view);
-      }
-      catch {
+      } catch {
         unavailable();
       }
     }
@@ -147,8 +226,7 @@
     button.addEventListener('click', () => {
       if (active) {
         collapse();
-      }
-      else {
+      } else {
         expand();
       }
     });
@@ -170,10 +248,12 @@
     },
     detach(context, settings, trigger) {
       if (trigger === 'unload') {
-        once.remove('arcgis-view', '[data-arcgis-id]', context).forEach((figure) => {
-          cleanups.get(figure)?.();
-          cleanups.delete(figure);
-        });
+        once
+          .remove('arcgis-view', '[data-arcgis-id]', context)
+          .forEach((figure) => {
+            cleanups.get(figure)?.();
+            cleanups.delete(figure);
+          });
       }
     },
   };

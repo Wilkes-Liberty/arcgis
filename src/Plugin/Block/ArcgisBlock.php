@@ -19,7 +19,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   admin_label: new TranslatableMarkup('ArcGIS map or scene'),
   category: new TranslatableMarkup('Maps'),
 )]
-final class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
+class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
 
   /**
    * Constructs a placement with access to site-wide policy.
