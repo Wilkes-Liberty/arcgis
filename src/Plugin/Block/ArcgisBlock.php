@@ -24,7 +24,7 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
   /**
    * Constructs a placement with access to site-wide policy.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, protected ConfigFactoryInterface $settings) {
+  final public function __construct(array $configuration, $plugin_id, $plugin_definition, protected ConfigFactoryInterface $settings) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
