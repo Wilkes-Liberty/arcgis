@@ -8,5 +8,11 @@
   <figcaption>
     <p>{{ alternative }}</p>
     <a href="{{ source }}">{{ 'View @name on ArcGIS Online'|t({'@name': name}) }}</a>
+    {% if attributes.hasAttribute('data-arcgis-id') %}
+      <details>
+        <summary>{{ 'How to explore this view'|t }}</summary>
+        <p>{{ 'Showing the view connects to ArcGIS and the data providers. Use Tab to reach the controls and Enter or Space to activate a button. Hide the view to return to the description. The source link opens the original item on ArcGIS Online.'|t }}</p>
+      </details>
+    {% endif %}
   </figcaption>
 </figure>

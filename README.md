@@ -5,6 +5,12 @@ Scenes in Drupal. Editors choose a catalog entry instead of pasting scripts,
 tokens, iframe markup or service URLs. Drupal renders the text alternative and
 source link before JavaScript runs.
 
+## Site builder walkthrough
+
+With core Help enabled, open **Help → Adding an interactive map or scene**
+(`/admin/help/topic/arcgis.setup`). The walkthrough explains setup,
+access and verification. The instructions below also work without Help.
+
 ## Installation
 
 Install the module under `modules/contrib/arcgis` and enable **ArcGIS**.
