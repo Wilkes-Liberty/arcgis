@@ -52,6 +52,7 @@ final class CatalogForm extends ConfigFormBase {
         '#type' => 'checkbox',
         '#title' => $this->t('Remove @name', ['@name' => $entry['name']]),
         '#title_display' => 'invisible',
+        '#description' => $this->t('Save to stop showing this item on the site. Its description stays in place.'),
       ];
     }
     $form['add'] = [
@@ -74,12 +75,19 @@ final class CatalogForm extends ConfigFormBase {
     $form['add']['kind'] = [
       '#type' => 'select',
       '#title' => $this->t('Item type'),
+      '#description' => $this->t('Match the type on the public item page. Choose Web Map for a 2D map or Web Scene for a 3D view.'),
       '#options' => ['map' => $this->t('Web Map'), 'scene' => $this->t('Web Scene')],
     ];
     $form['policy'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Display settings'),
-      '#description' => $this->t('Interactive views contact Esri and layer providers. Turn off interactive views to keep only descriptions and links, regardless of block preferences.'),
+      '#description' => $this->t('Interactive views contact Esri and layer providers. These settings apply across the site.'),
+    ];
+    $help = [
+      'interactive' => $this->t('Allow visitors to explore maps and scenes. Clear this to show only the description and source link.'),
+      'autoload' => $this->t('Load the view when the page opens. Leave this off to wait for visitors to request it. Individual placements can override this default.'),
+      'legend' => $this->t('Explain symbols and colors for layers that provide a legend.'),
+      'layers' => $this->t('Show the available map layers so visitors can change which ones are visible.'),
     ];
     foreach ([
       'interactive' => $this->t('Enable interactive views'),
@@ -90,6 +98,7 @@ final class CatalogForm extends ConfigFormBase {
       $form['policy'][$key] = [
         '#type' => 'checkbox',
         '#title' => $title,
+        '#description' => $help[$key],
         '#default_value' => $settings->get($key),
       ];
     }
