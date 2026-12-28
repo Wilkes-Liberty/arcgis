@@ -15,7 +15,7 @@ final class ApprovedItem {
   /**
    * Looks up a current, supported catalog entry.
    *
-   * @return array{id: string, name: string, kind: string, source: string}|null
+   * @return array{id: string, name: string, kind: string, source: string, portal: string}|null
    *   The approved item data, or NULL when no approval applies.
    */
   public static function lookup(ConfigBase $policy, string $id): ?array {
@@ -27,11 +27,12 @@ final class ApprovedItem {
     if (!is_array($entry)) {
       return NULL;
     }
-    $fields = PortalBoundary::publicCatalogFields($entry);
+    $boundary = PortalBoundary::policyFrom($policy);
+    $fields = PortalBoundary::publicCatalogFields($entry, $boundary);
     if ($fields === NULL) {
       return NULL;
     }
-    $source = PortalBoundary::sourceUrl($id);
+    $source = PortalBoundary::sourceUrl($id, $fields['portal'], $boundary['allowed_portals']);
     if ($source === NULL) {
       return NULL;
     }
@@ -40,6 +41,7 @@ final class ApprovedItem {
       'name' => $fields['name'],
       'kind' => $fields['kind'],
       'source' => $source,
+      'portal' => $fields['portal'],
     ];
   }
 
@@ -69,7 +71,7 @@ final class ApprovedItem {
    *
    * @param \Drupal\Core\Config\ConfigBase $policy
    *   Current ArcGIS policy.
-   * @param array{id: string, name: string, kind: string, source: string}|null $entry
+   * @param array{id: string, name: string, kind: string, source: string, portal: string}|null $entry
    *   An already approved item, if one applies.
    * @param string $alternative
    *   Plain text supplied by the author.
@@ -91,6 +93,7 @@ final class ApprovedItem {
       '#name' => $entry['name'],
       '#alternative' => $alternative,
       '#source' => $entry['source'],
+      '#portal' => $entry['portal'],
       '#cache' => $cache,
     ];
   }

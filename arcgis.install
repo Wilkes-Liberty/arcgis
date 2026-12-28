@@ -1,0 +1,20 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for ArcGIS.
+ */
+
+/**
+ * Add portal allowlist and item-type opt-in defaults.
+ */
+function arcgis_update_10001(): void {
+  $config = \Drupal::configFactory()->getEditable('arcgis.settings');
+  if ($config->get('allowed_portals') === NULL) {
+    $config->set('allowed_portals', []);
+  }
+  if ($config->get('allowed_kinds') === NULL) {
+    $config->set('allowed_kinds', ['map', 'scene']);
+  }
+  $config->save();
+}

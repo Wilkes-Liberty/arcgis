@@ -234,4 +234,83 @@ final class ArcgisTest extends BrowserTestBase {
     $assert->statusCodeEquals(403);
   }
 
+  /**
+   * Refuses unapproved portals and tokens, then isolates a removed allowlist.
+   */
+  public function testPortalAllowlistAndFeatureLayerOptIn(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis', 'administer blocks']));
+    $path = 'admin/config/media/arcgis';
+    $id = '237b9584339446a0b56317b5962a4971';
+    $this->drupalGet($path);
+    $assert = $this->assertSession();
+    $this->submitForm([
+      'allowed_portals' => "https://user:token@gis.example.gov/portal\nhttp://gis.example.gov/portal",
+    ], 'Save configuration');
+    $assert->pageTextContains('credentials, tokens or non-HTTPS');
+    $this->submitForm([
+      'allowed_portals' => 'https://gis.example.gov/portal',
+    ], 'Save configuration');
+    $this->submitForm([
+      'identifier' => $id,
+      'name' => 'Enterprise trails',
+      'kind' => 'map',
+      'portal' => 'https://gis.example.gov/portal',
+    ], 'Save configuration');
+    $assert->pageTextContains('https://gis.example.gov/portal');
+    $this->assertSame('https://gis.example.gov/portal', $this->config('arcgis.settings')->get('catalog')[$id]['portal']);
+    $this->drupalGet('admin/structure/block/add/arcgis_item/stark');
+    $this->submitForm([
+      'settings[portal_id]' => $id,
+      'settings[alternative]' => 'Trail heads along the river.',
+      'id' => 'enterprise_trails',
+      'region' => 'content',
+    ], 'Save block');
+    $this->drupalGet('<front>');
+    $assert->linkExists('View Enterprise trails on the approved portal');
+    $assert->elementNotExists('css', '[data-arcgis-id]');
+    $this->drupalGet($path);
+    $this->submitForm(['allowed_portals' => ''], 'Save configuration');
+    $this->drupalGet('<front>');
+    $assert->pageTextContains('Trail heads along the river.');
+    $assert->linkNotExists('View Enterprise trails on the approved portal');
+    $assert->elementNotExists('css', '[data-arcgis-id]');
+
+    $layer = '0123456789abcdef0123456789abcdef';
+    $this->drupalGet($path);
+    $this->submitForm([
+      'identifier' => $layer,
+      'name' => 'Trail layer',
+      'kind' => 'feature_layer',
+    ], 'Save configuration');
+    $assert->pageTextContains('opted into');
+    $this->submitForm([
+      'allowed_kinds[map]' => 'map',
+      'allowed_kinds[scene]' => 'scene',
+      'allowed_kinds[feature_layer]' => 'feature_layer',
+    ], 'Save configuration');
+    $this->submitForm([
+      'identifier' => $layer,
+      'name' => 'Trail layer',
+      'kind' => 'feature_layer',
+      'layer[fields]' => 'name, status',
+      'layer[capabilities][query]' => 'query',
+      'layer[max_records]' => '200',
+      'layer[attribution]' => 'County trails',
+    ], 'Save configuration');
+    $this->assertSame('feature_layer', $this->config('arcgis.settings')->get('catalog')[$layer]['kind']);
+    $this->drupalGet('admin/structure/block/add/arcgis_item/stark');
+    $this->submitForm([
+      'settings[portal_id]' => $layer,
+      'settings[alternative]' => 'Named public trail segments.',
+      'id' => 'trail_layer',
+      'region' => 'content',
+    ], 'Save block');
+    $this->drupalGet('<front>');
+    $assert->pageTextContains('Named public trail segments.');
+    $assert->linkExists('View Trail layer on ArcGIS Online');
+    $assert->elementNotExists('css', '[data-arcgis-id]');
+    $assert->elementNotExists('css', 'iframe');
+  }
+
 }

@@ -17,6 +17,7 @@ function arcgis_theme(): array {
         'name' => NULL,
         'alternative' => NULL,
         'source' => NULL,
+        'portal' => NULL,
         'attributes' => [],
       ],
     ],

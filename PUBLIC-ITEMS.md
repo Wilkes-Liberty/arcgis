@@ -1,15 +1,40 @@
 # Public item approval
 
-The catalog identifies an ArcGIS Online Web Map or Web Scene by its lowercase
-item ID. The only entry fields are name and kind. Reject other kinds and
-extra fields even if the ID looks valid. The same identifier on a different
-portal does not establish approval on ArcGIS Online. Never paste a token,
-portal address, query expression or field list into the catalog.
+The catalog identifies a Web Map, Web Scene or, when opted in, a Feature
+layer by its lowercase item ID. Name and kind are required. A portal field
+is stored only for an allowlisted Enterprise root. Reject other kinds and
+extra fields even if the ID looks valid. The same identifier on a different,
+unapproved portal does not establish approval. Never paste a token, query
+expression or unlisted portal address into the catalog.
+
+## Portal boundary
+
+Public ArcGIS Online (`https://www.arcgis.com`) is always allowed. Leave the
+Enterprise portal list empty to keep that default. Each additional line must
+be an HTTPS portal root with no userinfo, query string, fragment or token.
+Named org sites, HTTP, IP hosts and the SDK host are refused until they match
+this list exactly.
+
+Credentials are never stored in configuration, JSON responses, block markup
+or browser settings. Drupal does not contact Enterprise and does not refresh
+grants. When a portal grant expires, remove the root from the list. Lookups
+for those items stop immediately. The author's text alternative remains. Do
+not retry the same ID against ArcGIS Online.
+
+Allowlisted Enterprise items receive a source link on that portal. They never
+load the public SDK. Clearing the allowlist isolates them without a cache
+rebuild beyond the usual configuration invalidation.
 
 ## Feature layers
 
-Use an approved public map only when the entire backing dataset is cleared
-for public use. Hiding a popup column cannot limit the data a browser can
+Feature layers stay disabled until an administrator opts in on the ArcGIS
+settings form. An opted-in layer still fails closed unless the review records
+a non-empty public field list, query as the only capability, a maximum record
+count between 1 and 2000, and plain-text attribution. Contact, credential and
+identity fields, editing, downloads and attachments are refused.
+
+Use an approved public map when the entire backing dataset is cleared for
+public use. Hiding a popup column cannot limit the data a browser can
 request. Check related tables, attachments, timestamps, exact locations,
 download and query capabilities as well as visible attributes. Record the
 owner, source version and tested public fields in the site review record.
@@ -18,31 +43,14 @@ address needs a separate public dataset that omits the address. Verify the
 public service independently of the map styling. Withhold approval if any
 field or operation is unknown or if the service requires identity.
 
-Do not accept a raw feature layer, editing service, application or uploaded
-dataset as a map. A future read-only layer provider would need a separate
-approval per service and layer, explicit field and geometry limits, bounded
-queries and a public equivalent. Recheck the service when its schema changes.
-Withdraw approval if the public fields or capabilities change or the review expires. A local shapefile
-review does not create a hosted item or authorize publication.
-`LayerContract::evaluate()` records that refusal, keeps attribution as
-plain text and points authors at an approved map or scene.
+Do not accept an editing service, application or uploaded dataset as a map.
+Dashboards, StoryMaps, Experience Builder applications, forms, Insights
+workbooks and Hub sites have typed refusals and cannot be enabled. A local
+shapefile review does not create a hosted item or authorize publication.
+`LayerContract::evaluate()` records that decision, keeps attribution as
+plain text and points authors at an approved map or scene. Approved feature
+layers keep the description and source link. They do not load the
+interactive SDK.
 
-## Enterprise decision
-
-Keep authenticated portals outside the public SDK session. A separate
-integration would need an administrator-managed HTTPS origin and portal ID,
-a distinct approval namespace, server-side secret storage and per-request
-authorization. Credentials must stay out of configuration exports, URLs,
-browser settings, logs and shared caches. End access as soon as either the grant
-or the credential expires. On revocation, expiry or an unavailable
-identity service, stop requests, discard restricted results and retain only
-the approved public equivalent. Do not retry against the public portal.
-
-Before approving an integration, exercise two accounts with different
-grants, a repeated identifier across portals, a warm cache after revocation,
-expired credentials and an unavailable identity provider. Confirm the
-second account cannot retrieve the first account's results. The current
-module does not contact Enterprise or manage credentials. `PortalBoundary`
-enforces that split in lookup, JSON responses and configuration writes.
-A public payload contains only the item ID, name, kind, source link and
-viewer flags. Extra keys void the approval.
+Recheck the service when its schema changes. Withdraw approval if the public
+fields or capabilities change or the review expires.

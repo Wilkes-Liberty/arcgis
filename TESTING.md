@@ -61,9 +61,17 @@ These external examples may change. They are not installed with the module.
 
 ## Optional Playwright tests
 
-Use an English-language test page containing only the two sample placements
-described above. With an existing Playwright installation and WebGL enabled,
-run the following from the module directory. No browser dependency is shipped.
+Headless Chromium checks for keyboard access, Escape, 320px reflow, reduced
+motion and fallback markup run from the module directory without a live
+portal. They do not contact Esri.
+
+```sh
+npx playwright test tests/chrome.spec.cjs --timeout=60000
+```
+
+Live SDK checks still need an English-language test page containing only the
+two sample placements described above, WebGL, and `ARCGIS_TEST_URL`. No
+browser dependency is shipped.
 
 ```sh
 ARCGIS_TEST_URL=https://example.org/test-page npx playwright test tests/viewer.spec.cjs --timeout=150000

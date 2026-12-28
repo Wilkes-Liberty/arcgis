@@ -28,7 +28,10 @@ Enable core Block for site regions or Layout Builder for page placements.
    A public item can reference restricted layers. Approval is an editorial
    decision. Drupal checks ID syntax without contacting the portal.
 3. Go to **Configuration → Media → ArcGIS**. Enter the 32-character item ID,
-   name and type, then save. The catalog starts empty.
+   name and type, then save. The catalog starts empty. Leave the Enterprise
+   portal list empty unless you need a specific HTTPS portal root. Feature
+   layers stay disabled until you opt in and record public fields, a query
+   bound and attribution.
 4. Choose whether to enable the viewer, open it automatically and show the
    legend and layer list. By default, the viewer waits for the visitor to open it.
 5. Export the site configuration if approvals are managed through deployment.
@@ -135,12 +138,13 @@ Avoid loading a second ArcGIS SDK on the same page. The viewer
 disables SDK credential prompts and falls back to the item link when it
 detects a conflicting SDK session.
 
-This release targets public ArcGIS Online items. Authenticated resources,
-Enterprise portals, dashboards, StoryMaps, feature layers and custom
-applications stay outside its scope. The public catalog stores only a name
-and kind. Credentials, tokens and portal URLs are refused. Staged shapefile
-inspection is local and does not publish a layer. Media and CKEditor
-placement use Drupal core and the optional
+This release defaults to public ArcGIS Online items. Administrators may
+allowlist explicit HTTPS Enterprise portal roots. Unapproved hosts, tokens
+and credentials are refused. Allowlisted Enterprise items and opted-in
+feature layers keep the description and source link; they do not load the
+public SDK. Dashboards, StoryMaps and custom applications stay refused.
+Staged shapefile inspection is local and does not publish a layer. Media
+and CKEditor placement use Drupal core and the optional
 [Visualizations](https://www.drupal.org/project/visualizations) integration. Decoupled clients can read approved metadata and
 build their own accessible presentation.
 Automated checks alone cannot establish accessibility of a map or dataset.

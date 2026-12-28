@@ -1,0 +1,147 @@
+/**
+ * @file
+ * Headless Chromium checks for keyboard access, reflow and fallback markup.
+ *
+ * These tests serve local module files. They abort the Esri SDK so a blocked
+ * network cannot be converted into a passing live viewer result.
+ */
+
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test, expect } = require('@playwright/test');
+
+const root = path.join(__dirname, '..');
+
+function contentType(file) {
+  if (file.endsWith('.css')) return 'text/css; charset=utf-8';
+  if (file.endsWith('.js')) return 'text/javascript; charset=utf-8';
+  return 'text/html; charset=utf-8';
+}
+
+async function listen() {
+  const server = http.createServer((request, response) => {
+    const relative = decodeURIComponent((request.url || '/').split('?')[0]);
+    const file = path.normalize(path.join(root, relative === '/' ? '/tests/fixtures/chrome.html' : relative));
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      response.statusCode = 404;
+      response.end('Not found');
+      return;
+    }
+    response.setHeader('Content-Type', contentType(file));
+    response.end(fs.readFileSync(file));
+  });
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address();
+  return { server, url: `http://127.0.0.1:${address.port}/tests/fixtures/chrome.html` };
+}
+
+test.describe.configure({ mode: 'serial' });
+
+let server;
+let pageUrl;
+
+test.beforeAll(async () => {
+  ({ server, url: pageUrl } = await listen());
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://js.arcgis.com/**', async (route) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 4000);
+    });
+    await route.abort();
+  });
+});
+
+test('keyboard navigation opens and Escape closes the map chrome', async ({ page }) => {
+  await page.goto(pageUrl);
+  const map = page.locator('figure[data-arcgis-kind="map"]').first();
+  const control = map.locator('.arcgis-item__toggle');
+  await expect(control).toHaveAttribute('aria-expanded', 'false');
+  await map.getByRole('link').focus();
+  await expect(map.getByRole('link')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(map.locator('summary')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(control).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(control).toHaveAttribute('aria-expanded', 'true');
+  await expect(control).toHaveText('Hide map');
+  await page.keyboard.press('Escape');
+  await expect(control).toHaveAttribute('aria-expanded', 'false');
+  await expect(control).toBeFocused();
+  await expect(map.locator('arcgis-map')).toHaveCount(0);
+});
+
+test('Space toggles the scene chrome without an iframe', async ({ page }) => {
+  await page.goto(pageUrl);
+  const scene = page.locator('figure[data-arcgis-kind="scene"]').first();
+  const control = scene.locator('.arcgis-item__toggle');
+  await control.press('Space');
+  await expect(control).toHaveAttribute('aria-expanded', 'true');
+  await expect(scene.locator('iframe')).toHaveCount(0);
+  await control.press('Space');
+  await expect(control).toHaveAttribute('aria-expanded', 'false');
+  await expect(control).toBeFocused();
+});
+
+test('320px reflow keeps controls and fallback text on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(pageUrl);
+  for (const figure of await page.locator('figure.arcgis-item').all()) {
+    expect(await figure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  }
+  const embed = page.locator('#media-embed .arcgis-item');
+  await expect(embed.getByRole('link')).toBeVisible();
+  expect(await embed.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+});
+
+test('reduced motion disables calcite duration on the viewport', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(pageUrl);
+  const duration = await page.locator('figure[data-arcgis-kind="map"]').evaluate((element) => {
+    const viewport = element.querySelector('.arcgis-item__viewport');
+    const probe = document.createElement('arcgis-map');
+    viewport.append(probe);
+    const value = getComputedStyle(probe).getPropertyValue('--calcite-duration-factor');
+    probe.remove();
+    return value.trim();
+  });
+  expect(duration).toBe('0');
+});
+
+test('a blocked SDK leaves the source accessible', async ({ page }) => {
+  await page.unroute('https://js.arcgis.com/**');
+  await page.route('https://js.arcgis.com/**', (route) => route.abort());
+  await page.goto(pageUrl);
+  const map = page.locator('figure[data-arcgis-kind="map"]').first();
+  await map.locator('.arcgis-item__toggle').click();
+  await expect(map.getByRole('status')).toContainText('Unable to load', { timeout: 10000 });
+  await expect(map.getByRole('link')).toHaveAttribute('href', /^https:\/\/www\.arcgis\.com\/home\/item\.html\?id=[a-f0-9]{32}$/);
+  await expect(map.locator('arcgis-map')).toHaveCount(0);
+});
+
+test('media embed fallback has no viewer chrome', async ({ page }) => {
+  await page.goto(pageUrl);
+  const embed = page.locator('#media-embed .arcgis-item');
+  await expect(embed.locator('.arcgis-item__toggle')).toHaveCount(0);
+  await expect(embed.getByRole('link')).toHaveAttribute('href', /item\.html\?id=[a-f0-9]{32}$/);
+  await expect(embed.locator('iframe')).toHaveCount(0);
+});
+
+test('no JavaScript leaves descriptions and links', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(pageUrl);
+  await expect(page.locator('figure.arcgis-item figcaption a')).toHaveCount(3);
+  await expect(page.locator('.arcgis-item__toggle')).toHaveCount(0);
+  await page.close();
+});

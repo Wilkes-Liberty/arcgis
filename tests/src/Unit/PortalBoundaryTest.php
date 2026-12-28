@@ -18,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class PortalBoundaryTest extends TestCase {
 
   private const ITEM = '0123456789abcdef0123456789abcdef';
+  private const ENTERPRISE = 'https://gis.example.gov/portal';
 
   /**
    * Accepts only the public ArcGIS Online item URL for a valid ID.
@@ -42,6 +43,7 @@ final class PortalBoundaryTest extends TestCase {
   public function testHeldEnterpriseOrigins(string $origin): void {
     self::assertTrue(PortalBoundary::isHeldEnterpriseOrigin($origin));
     self::assertFalse(PortalBoundary::isPublicOrigin($origin));
+    self::assertFalse(PortalBoundary::isAllowedPortal($origin, []));
   }
 
   /**
@@ -57,7 +59,7 @@ final class PortalBoundaryTest extends TestCase {
   }
 
   /**
-   * Extra keys, tokens and Enterprise URLs void a catalog row.
+   * Extra keys, tokens and unapproved Enterprise URLs void a catalog row.
    *
    * @dataProvider unsafeCatalogProvider
    */
@@ -92,6 +94,7 @@ final class PortalBoundaryTest extends TestCase {
         'name' => 'Trails',
         'kind' => 'map',
         'source' => PortalBoundary::sourceUrl(self::ITEM),
+        'portal' => PortalBoundary::PUBLIC_ORIGIN,
       ],
       'viewer' => [
         'interactive' => TRUE,
@@ -109,6 +112,46 @@ final class PortalBoundaryTest extends TestCase {
     ]));
     self::assertTrue(PortalBoundary::looksLikeSecret('https://user:pass@gis.example.gov'));
     self::assertFalse(PortalBoundary::looksLikeSecret('Regional trails'));
+  }
+
+  /**
+   * Allowlisted Enterprise roots become source URLs; others stay refused.
+   */
+  public function testAllowlistedEnterpriseSource(): void {
+    $allowlist = [self::ENTERPRISE];
+    $source = PortalBoundary::sourceUrl(self::ITEM, self::ENTERPRISE, $allowlist);
+    self::assertSame(self::ENTERPRISE . '/home/item.html?id=' . self::ITEM, $source);
+    self::assertTrue(PortalBoundary::isAllowedPortal(self::ENTERPRISE, $allowlist));
+    self::assertTrue(PortalBoundary::isApprovedItemUrl($source, $allowlist));
+    self::assertFalse(PortalBoundary::containsSecret(['source' => $source], $allowlist));
+    self::assertNull(PortalBoundary::sourceUrl(self::ITEM, self::ENTERPRISE, []));
+    self::assertNull(PortalBoundary::sourceUrl(self::ITEM, 'https://other.example.gov/portal', $allowlist));
+    self::assertNull(PortalBoundary::normalizePortalRoot('https://user:token@gis.example.gov/portal'));
+    self::assertNull(PortalBoundary::normalizePortalRoot('http://gis.example.gov/portal'));
+    self::assertNull(PortalBoundary::normalizePortalRoot('https://js.arcgis.com'));
+    self::assertNull(PortalBoundary::normalizePortalRoot('https://gis.example.gov/portal?token=abcd'));
+    self::assertNull(PortalBoundary::normalizePortalRoot('https://127.0.0.1/portal'));
+  }
+
+  /**
+   * An allowlisted portal field is kept; clearing the list voids the row.
+   */
+  public function testAllowlistedCatalogRow(): void {
+    $entry = [
+      'name' => 'Trails',
+      'kind' => 'map',
+      'portal' => self::ENTERPRISE,
+    ];
+    $policy = [
+      'allowed_portals' => [self::ENTERPRISE],
+      'allowed_kinds' => ['map', 'scene'],
+    ];
+    $fields = PortalBoundary::publicCatalogFields($entry, $policy);
+    self::assertSame(self::ENTERPRISE, $fields['portal']);
+    self::assertNull(PortalBoundary::publicCatalogFields($entry, [
+      'allowed_portals' => [],
+      'allowed_kinds' => ['map', 'scene'],
+    ]));
   }
 
 }

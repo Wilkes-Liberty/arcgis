@@ -1,5 +1,22 @@
 # ArcGIS changes
 
+## 1.0.0-rc1
+
+The catalog still defaults to public ArcGIS Online. Administrators can
+allowlist explicit HTTPS Enterprise portal roots. Unapproved hosts, tokens
+and credentials are refused. Clearing the list isolates those items and
+leaves the author's text. Feature layers remain off until opted in, then
+require public fields, query-only access, a record bound and attribution.
+Dashboards and applications stay refused. Interactive views still apply
+only to public Web Maps and Web Scenes.
+
+Rebuild caches after updating. No new permissions are required. Sites
+upgrading from 1.0.0-alpha1, alpha2, alpha3 or beta1 should run database
+updates so the new portal and type defaults are stored. See issues
+[#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
+[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for live SDK,
+device and governed-connector checks that remain external.
+
 ## 1.0.0-beta1
 
 Catalog and block pickers now show the full ArcGIS Online ID so a Web Map

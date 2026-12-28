@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ArcGIS chrome</title>
+    <link rel="stylesheet" href="/css/arcgis.css" />
+    <style>
+      body { margin: 0; font-family: sans-serif; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <figure
+        class="arcgis-item"
+        data-arcgis-id="237b9584339446a0b56317b5962a4971"
+        data-arcgis-kind="map"
+        data-arcgis-name="Parks"
+        data-arcgis-auto="0"
+      >
+        <figcaption>
+          <p>Park and trail locations</p>
+          <a href="https://www.arcgis.com/home/item.html?id=237b9584339446a0b56317b5962a4971">View Parks on ArcGIS Online</a>
+          <details>
+            <summary>How to explore this view</summary>
+            <p>Showing the view connects to ArcGIS and the data providers.</p>
+          </details>
+        </figcaption>
+      </figure>
+      <figure
+        class="arcgis-item"
+        data-arcgis-id="5a392557cffb485f8fe004e668e9edc0"
+        data-arcgis-kind="scene"
+        data-arcgis-name="Vesuvius"
+        data-arcgis-auto="0"
+      >
+        <figcaption>
+          <p>Volcanic terrain</p>
+          <a href="https://www.arcgis.com/home/item.html?id=5a392557cffb485f8fe004e668e9edc0">View Vesuvius on ArcGIS Online</a>
+        </figcaption>
+      </figure>
+      <article class="ck-content" id="media-embed">
+        <figure class="arcgis-item">
+          <figcaption>
+            <p>The survey shows a trail beside the river.</p>
+            <a href="https://www.arcgis.com/home/item.html?id=0123456789abcdef0123456789abcdef">View River trails on ArcGIS Online</a>
+          </figcaption>
+        </figure>
+      </article>
+    </main>
+    <script>
+      window.Drupal = {
+        t: (value) => value,
+        behaviors: {},
+      };
+      window.once = (id, elements) => Array.from(elements);
+      window.once.remove = (id, elements) => Array.from(elements);
+    </script>
+    <script src="/js/arcgis.js"></script>
+    <script>
+      Drupal.behaviors.arcgisItem.attach(document);
+    </script>
+  </body>
+</html>

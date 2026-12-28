@@ -56,7 +56,7 @@ final class CatalogChanges implements EventSubscriberInterface {
         }
       }
       $policy = [];
-      foreach (['interactive', 'autoload', 'legend', 'layers'] as $key) {
+      foreach (['interactive', 'autoload', 'legend', 'layers', 'allowed_portals', 'allowed_kinds'] as $key) {
         if (($before[$key] ?? NULL) !== ($after[$key] ?? NULL)) {
           $policy[] = $key;
         }
