@@ -135,14 +135,23 @@ final class CatalogForm extends ConfigFormBase {
       '#description' => $this->t('Comma-separated field names that a signed-out visitor may see. Omit contact, credential and identifier columns.'),
     ];
     $form['add']['layer']['capabilities'] = [
-      '#type' => 'checkboxes',
+      '#type' => 'fieldset',
       '#title' => $this->t('Allowed operations'),
-      '#options' => ['query' => $this->t('Query')],
-      '#default_value' => ['query'],
+      '#tree' => TRUE,
+    ];
+    $form['add']['layer']['capabilities']['query'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Query'),
+      '#description' => $this->t('Allows signed-out visitors to read matching records only. Query is the only permitted operation; editing, downloads and attachments stay refused.'),
+      '#return_value' => 'query',
+      '#default_value' => 'query',
     ];
     $form['add']['layer']['max_records'] = [
       '#type' => 'number',
       '#title' => $this->t('Maximum records'),
+      '#description' => $this->t('Maximum number of records a public query may return. Enter an integer from 1 through @max. Values outside this range are refused; the stored bound is applied to signed-out requests.', [
+        '@max' => LayerContract::MAX_RECORDS_LIMIT,
+      ]),
       '#min' => 1,
       '#max' => LayerContract::MAX_RECORDS_LIMIT,
       '#default_value' => 200,
@@ -155,7 +164,7 @@ final class CatalogForm extends ConfigFormBase {
     $form['boundary'] = [
       '#type' => 'details',
       '#title' => $this->t('Portal boundary'),
-      '#open' => $policy['allowed_portals'] !== [],
+      '#open' => TRUE,
       '#description' => $this->t('Leave the list empty to keep public ArcGIS Online as the only portal. Each additional line must be an HTTPS Enterprise portal root with no credentials, query string or token. Clearing the list immediately isolates those items: lookups stop and only the author text remains. Drupal does not store passwords, tokens or refresh grants. When a portal grant expires, remove the root from this list.'),
     ];
     $form['boundary']['allowed_portals'] = [
@@ -165,16 +174,23 @@ final class CatalogForm extends ConfigFormBase {
       '#description' => $this->t('One HTTPS root per line, for example https://gis.example.gov/portal. Named org sites and arbitrary hosts are refused until listed here.'),
     ];
     $form['boundary']['allowed_kinds'] = [
-      '#type' => 'checkboxes',
+      '#type' => 'fieldset',
       '#title' => $this->t('Item types this site may approve'),
-      '#options' => [
-        SupportedTypes::MAP => $this->t('Web Map'),
-        SupportedTypes::SCENE => $this->t('Web Scene'),
-        SupportedTypes::FEATURE_LAYER => $this->t('Feature layer (opt in)'),
-      ],
-      '#default_value' => $policy['allowed_kinds'],
       '#description' => $this->t('Web Maps and Web Scenes are the default. Feature layers stay fail-closed until checked. Dashboards, StoryMaps and applications cannot be enabled.'),
+      '#tree' => TRUE,
     ];
+    foreach ([
+      SupportedTypes::MAP => $this->t('Web Map'),
+      SupportedTypes::SCENE => $this->t('Web Scene'),
+      SupportedTypes::FEATURE_LAYER => $this->t('Feature layer (opt in)'),
+    ] as $kind => $title) {
+      $form['boundary']['allowed_kinds'][$kind] = [
+        '#type' => 'checkbox',
+        '#title' => $title,
+        '#return_value' => $kind,
+        '#default_value' => in_array($kind, $policy['allowed_kinds'], TRUE) ? $kind : 0,
+      ];
+    }
     $form['policy'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Display settings'),
@@ -218,7 +234,7 @@ final class CatalogForm extends ConfigFormBase {
     }
     foreach ($kinds as $kind) {
       if (!SupportedTypes::isCatalogKind((string) $kind)) {
-        $form_state->setErrorByName('allowed_kinds', $this->t('Choose Web Map, Web Scene or Feature layer.'));
+        $form_state->setErrorByName('allowed_kinds][map', $this->t('Choose Web Map, Web Scene or Feature layer.'));
       }
     }
     $form_state->setValue('allowed_kinds', array_values(array_unique($kinds)));
@@ -244,34 +260,8 @@ final class CatalogForm extends ConfigFormBase {
         !$form_state->getValue(['items', $id, 'remove'])) {
         $form_state->setErrorByName('identifier', $this->t('This item is already approved.'));
       }
-      if ($kind === SupportedTypes::FEATURE_LAYER) {
-        $fields = preg_split('/\s*,\s*/', trim((string) $form_state->getValue(['layer', 'fields']))) ?: [];
-        $fields = array_values(array_filter($fields, static fn(string $field): bool => $field !== ''));
-        $capabilities = array_values(array_filter((array) $form_state->getValue(['layer', 'capabilities'])));
-        $proposal = [
-          'kind' => SupportedTypes::FEATURE_LAYER,
-          'name' => $name,
-          'portal' => $portal,
-          'fields' => $fields,
-          'capabilities' => $capabilities,
-          'max_records' => $form_state->getValue(['layer', 'max_records']),
-          'attribution' => trim((string) $form_state->getValue(['layer', 'attribution'])),
-        ];
-        $decision = LayerContract::evaluate($proposal, [
-          'allowed_portals' => $portals['roots'],
-          'allowed_kinds' => $form_state->getValue('allowed_kinds'),
-        ]);
-        if (empty($decision['supported'])) {
-          $form_state->setErrorByName('layer', $decision['reason']);
-        }
-        else {
-          $form_state->setValue('layer_entry', [
-            'fields' => $decision['fields'],
-            'capabilities' => $decision['capabilities'],
-            'max_records' => $decision['max_records'],
-            'attribution' => $decision['attribution'],
-          ]);
-        }
+      if ($kind === SupportedTypes::FEATURE_LAYER && SupportedTypes::isAllowedKind($kind, $form_state->getValue('allowed_kinds'))) {
+        $this->validateFeatureLayer($form_state, $name, $portal, $portals['roots']);
       }
       $form_state->setValue('identifier', $id);
       $form_state->setValue('name', $name);
@@ -315,6 +305,129 @@ final class CatalogForm extends ConfigFormBase {
     $config->set('allowed_kinds', $kinds);
     $config->set('catalog', $catalog)->save();
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Validates feature-layer review fields and records a contract-safe entry.
+   *
+   * Errors use the nested element keys so inline form errors can name and
+   * link each control.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   * @param string $name
+   *   The submitted item name.
+   * @param string $portal
+   *   The submitted portal root.
+   * @param list<string> $allowed_portals
+   *   Normalized Enterprise portal roots from this submission.
+   *
+   * @return void
+   *   Errors and the approved layer entry are stored on the form state.
+   */
+  private function validateFeatureLayer(FormStateInterface $form_state, string $name, string $portal, array $allowed_portals): void {
+    $fields = preg_split('/\s*,\s*/', trim((string) $form_state->getValue(['layer', 'fields']))) ?: [];
+    $fields = array_values(array_filter($fields, static fn(string $field): bool => $field !== ''));
+    $capabilities = array_values(array_filter((array) $form_state->getValue(['layer', 'capabilities'])));
+    $max_raw = $form_state->getValue(['layer', 'max_records']);
+    if (is_int($max_raw)) {
+      $max_records = $max_raw;
+    }
+    elseif (is_string($max_raw) && ctype_digit($max_raw)) {
+      $max_records = (int) $max_raw;
+    }
+    else {
+      $max_records = 0;
+    }
+    $attribution = trim((string) $form_state->getValue(['layer', 'attribution']));
+    $layer_valid = TRUE;
+
+    if ($fields === []) {
+      $form_state->setErrorByName('layer][fields', $this->t('Enter comma-separated public field names that a signed-out visitor may see.'));
+      $layer_valid = FALSE;
+    }
+    if ($capabilities !== ['query']) {
+      $form_state->setErrorByName('layer][capabilities][query', $this->t('Enable Query. Editing, downloads and attachments are refused.'));
+      $layer_valid = FALSE;
+    }
+    if ($max_records < 1 || $max_records > LayerContract::MAX_RECORDS_LIMIT) {
+      $form_state->setErrorByName('layer][max_records', $this->t('Enter a maximum between 1 and @max records. This bound limits how many rows a public query may return.', [
+        '@max' => LayerContract::MAX_RECORDS_LIMIT,
+      ]));
+      $layer_valid = FALSE;
+    }
+    if ($attribution === '' || strip_tags($attribution) !== $attribution) {
+      $form_state->setErrorByName('layer][attribution', $this->t('Enter plain-text attribution for the public dataset.'));
+      $layer_valid = FALSE;
+    }
+    if (!$layer_valid) {
+      return;
+    }
+
+    $decision = LayerContract::evaluate([
+      'kind' => SupportedTypes::FEATURE_LAYER,
+      'name' => $name,
+      'portal' => $portal,
+      'fields' => $fields,
+      'capabilities' => $capabilities,
+      'max_records' => $max_records,
+      'attribution' => $attribution,
+    ], [
+      'allowed_portals' => $allowed_portals,
+      'allowed_kinds' => $form_state->getValue('allowed_kinds'),
+    ]);
+    if (empty($decision['supported'])) {
+      $this->setLayerContractError($form_state, (string) $decision['reason']);
+      return;
+    }
+    $form_state->setValue('layer_entry', [
+      'fields' => $decision['fields'],
+      'capabilities' => $decision['capabilities'],
+      'max_records' => $decision['max_records'],
+      'attribution' => $decision['attribution'],
+    ]);
+  }
+
+  /**
+   * Attaches a remaining LayerContract refusal to the closest named input.
+   *
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The current form state.
+   * @param string $reason
+   *   The LayerContract refusal reason.
+   *
+   * @return void
+   *   The named field error is stored on the form state.
+   */
+  private function setLayerContractError(FormStateInterface $form_state, string $reason): void {
+    switch ($reason) {
+      case 'Feature layers are disabled until an administrator opts in on the ArcGIS settings form.':
+        $form_state->setErrorByName('kind', $this->t('Choose a type this site has opted into.'));
+        break;
+
+      case 'Layers that require identity, credentials or a private portal cannot be approved.':
+      case 'The layer portal is missing, unapproved or not an HTTPS portal root.':
+        $form_state->setErrorByName('portal', $this->t('Choose ArcGIS Online or an allowlisted Enterprise portal root.'));
+        break;
+
+      case 'A feature layer must declare a maximum record count between 1 and 2000.':
+        $form_state->setErrorByName('layer][max_records', $this->t('Enter a maximum between 1 and @max records. This bound limits how many rows a public query may return.', [
+          '@max' => LayerContract::MAX_RECORDS_LIMIT,
+        ]));
+        break;
+
+      case 'A feature layer must include plain-text attribution for the public dataset.':
+        $form_state->setErrorByName('layer][attribution', $this->t('Enter plain-text attribution for the public dataset.'));
+        break;
+
+      case 'Editing, download, attachment or unbounded query capabilities are not allowed.':
+        $form_state->setErrorByName('layer][capabilities][query', $this->t('Enable Query. Editing, downloads and attachments are refused.'));
+        break;
+
+      default:
+        $form_state->setErrorByName('layer][fields', $this->t('Enter comma-separated public field names that a signed-out visitor may see.'));
+        break;
+    }
   }
 
   /**

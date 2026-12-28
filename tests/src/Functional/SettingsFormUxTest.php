@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\arcgis\Functional;
+
+use Drupal\Tests\BrowserTestBase;
+
+/**
+ * Tests visible labels, descriptions and named errors on ArcGIS forms.
+ *
+ * @group arcgis
+ */
+#[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
+final class SettingsFormUxTest extends BrowserTestBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'arcgis',
+    'block',
+    'inline_form_errors',
+  ];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected $defaultTheme = 'claro';
+
+  /**
+   * Catalog settings expose visible labels, a kinds legend and descriptions.
+   */
+  public function testSettingsFormLabelsAndDescriptions(): void {
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis']));
+    $this->drupalGet('admin/config/media/arcgis');
+    $assert = $this->assertSession();
+    $assert->statusCodeEquals(200);
+
+    $this->assertVisibleLabel('allowed_portals', 'Allowed Enterprise portal roots');
+    $assert->elementTextContains('css', '#edit-allowed-kinds legend', 'Item types this site may approve');
+    foreach ([
+      'map' => 'Web Map',
+      'scene' => 'Web Scene',
+      'feature_layer' => 'Feature layer (opt in)',
+    ] as $kind => $label) {
+      $this->assertVisibleLabel("allowed_kinds[$kind]", $label);
+    }
+
+    $assert->elementTextContains('css', '#edit-layer-capabilities legend', 'Allowed operations');
+    $this->assertVisibleLabel('layer[capabilities][query]', 'Query');
+    $query_id = $assert->fieldExists('layer[capabilities][query]')->getAttribute('id');
+    $assert->elementTextContains('css', '#' . $query_id . '--description', 'signed-out visitors to read matching records only');
+    $this->assertVisibleLabel('layer[max_records]', 'Maximum records');
+    $max_id = $assert->fieldExists('layer[max_records]')->getAttribute('id');
+    $assert->elementTextContains('css', '#' . $max_id . '--description', 'integer from 1 through 2000');
+    $assert->elementTextContains('css', '#' . $max_id . '--description', 'signed-out requests');
+  }
+
+  /**
+   * Invalid settings submits name and link the failing fields.
+   */
+  public function testSettingsFormNamedErrors(): void {
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis']));
+    $path = 'admin/config/media/arcgis';
+    $this->drupalGet($path);
+    $assert = $this->assertSession();
+
+    $this->submitForm([
+      'name' => 'Parks',
+      'identifier' => 'https://example.org',
+    ], 'Save configuration');
+    $assert->elementExists('css', '.messages--error a[href="#edit-identifier"]');
+    $assert->pageTextContains('Enter a valid ArcGIS Online item ID.');
+
+    $this->drupalGet($path);
+    $this->submitForm([
+      'allowed_portals' => 'http://gis.example.gov/portal',
+    ], 'Save configuration');
+    $assert->elementExists('css', '.messages--error a[href="#edit-allowed-portals"]');
+    $assert->pageTextContains('credentials, tokens or non-HTTPS');
+
+    $this->drupalGet($path);
+    $this->submitForm([
+      'identifier' => '0123456789abcdef0123456789abcdef',
+      'name' => 'Trail layer',
+      'kind' => 'feature_layer',
+      'allowed_kinds[map]' => 'map',
+      'allowed_kinds[scene]' => 'scene',
+      'allowed_kinds[feature_layer]' => 'feature_layer',
+      'layer[fields]' => '',
+      'layer[capabilities][query]' => FALSE,
+      'layer[max_records]' => '0',
+      'layer[attribution]' => '',
+    ], 'Save configuration');
+    $assert->elementExists('css', '.messages--error a[href="#edit-layer-fields"]');
+    $assert->elementExists('css', '.messages--error a[href="#edit-layer-capabilities-query"]');
+    $assert->elementExists('css', '.messages--error a[href="#edit-layer-max-records"]');
+    $assert->elementExists('css', '.messages--error a[href="#edit-layer-attribution"]');
+    $assert->pageTextContains('comma-separated public field names');
+    $assert->pageTextContains('Enable Query');
+    $assert->pageTextContains('between 1 and 2000 records');
+    $assert->pageTextContains('plain-text attribution');
+  }
+
+  /**
+   * The placement form exposes labels and names invalid alternative and bounds.
+   */
+  public function testBlockFormLabelsAndNamedErrors(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalLogin($this->drupalCreateUser([
+      'administer arcgis',
+      'administer blocks',
+    ]));
+    $id = '237b9584339446a0b56317b5962a4971';
+    $this->config('arcgis.settings')->set('catalog', [
+      $id => ['name' => 'Parks', 'kind' => 'map'],
+    ])->save();
+    $this->drupalGet('admin/structure/block/add/arcgis_item/claro');
+    $assert = $this->assertSession();
+
+    $this->assertVisibleLabel('settings[portal_id]', 'Approved item');
+    $this->assertVisibleLabel('settings[alternative]', 'Text alternative');
+    $assert->elementTextContains('css', '#edit-settings-loading--wrapper legend', 'Load interactive content');
+    $inherit = $assert->elementExists('xpath', '//input[@name="settings[loading]" and @value="inherit"]');
+    $inherit_label = $assert->elementExists('css', 'label[for="' . $inherit->getAttribute('id') . '"]');
+    $this->assertStringContainsString('Site default (on request)', $inherit_label->getText());
+    $this->assertStringNotContainsString('visually-hidden', (string) $inherit_label->getAttribute('class'));
+    $this->assertVisibleLabel('settings[bounds]', 'Starting extent for 2D maps');
+    $assert->pageTextContains('west, south, east, north coordinates in decimal degrees');
+
+    $this->submitForm([
+      'settings[portal_id]' => $id,
+      'settings[alternative]' => '',
+      'id' => 'cityparks',
+      'region' => 'content',
+    ], 'Save block');
+    $assert->elementExists('css', '.messages--error a[href="#edit-settings-alternative"]');
+
+    $this->submitForm([
+      'settings[alternative]' => 'Park and trail locations',
+      'settings[bounds]' => '0,90,0,90',
+    ], 'Save block');
+    $assert->elementExists('css', '.messages--error a[href="#edit-settings-bounds"]');
+    $assert->pageTextContains('Use west, south, east, north');
+  }
+
+  /**
+   * Asserts that a control has a visible label containing the expected text.
+   *
+   * @param string $name
+   *   The form element name.
+   * @param string $text
+   *   Text that must appear in the visible label.
+   *
+   * @return void
+   *   The assertion fails when the label is missing or visually hidden.
+   */
+  private function assertVisibleLabel(string $name, string $text): void {
+    $field = $this->assertSession()->fieldExists($name);
+    $label = $this->assertSession()->elementExists('css', 'label[for="' . $field->getAttribute('id') . '"]');
+    $this->assertStringContainsString($text, $label->getText());
+    $this->assertStringNotContainsString('visually-hidden', (string) $label->getAttribute('class'));
+  }
+
+}
