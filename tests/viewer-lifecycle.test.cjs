@@ -50,7 +50,7 @@ test('a manually loaded view survives reattach and cleans up on root unload', ()
 
   const Drupal = { behaviors: {}, t: (value) => value };
   const script = fs.readFileSync(path.join(__dirname, '../js/arcgis.js'), 'utf8');
-  vm.runInNewContext(script, { Drupal, document, once, clearTimeout });
+  vm.runInNewContext(script, { Drupal, document, once, clearTimeout, window: {} });
   const behavior = Drupal.behaviors.arcgisItem;
   behavior.attach(figure);
   assert.equal(figure.children[0].textContent, 'Show map');

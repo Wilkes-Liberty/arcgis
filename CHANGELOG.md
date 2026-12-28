@@ -1,5 +1,15 @@
 # ArcGIS changes
 
+## Site-hosted Maps SDK
+
+Administrators may point interactive views at a site-hosted ArcGIS Maps SDK
+for JavaScript 5.1 copy. The field defaults to empty, which keeps the public
+CDN. A configured path never falls back to js.arcgis.com if the files are
+missing. The module still does not redistribute the SDK. Rebuild caches and
+run database updates so the empty default is stored. See
+[docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md). The license decision is
+pending operator review.
+
 ## 1.0.0-beta1
 
 The catalog uses public ArcGIS Online maps and scenes by default.

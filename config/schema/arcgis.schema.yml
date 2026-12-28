@@ -14,6 +14,9 @@ arcgis.settings:
     layers:
       type: boolean
       label: 'Show layer list'
+    sdk_base:
+      type: string
+      label: 'Site-hosted Maps SDK base'
     allowed_portals:
       type: sequence
       label: 'Allowed Enterprise portal roots'

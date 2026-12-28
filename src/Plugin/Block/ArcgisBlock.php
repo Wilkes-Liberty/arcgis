@@ -4,6 +4,7 @@ namespace Drupal\arcgis\Plugin\Block;
 
 use Drupal\arcgis\ApprovedItem;
 use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SdkSource;
 use Drupal\arcgis\SupportedTypes;
 use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
@@ -27,7 +28,13 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
   /**
    * Constructs a placement with access to site-wide policy.
    */
-  final public function __construct(array $configuration, $plugin_id, $plugin_definition, protected ConfigFactoryInterface $settings) {
+  final public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected ConfigFactoryInterface $settings,
+    protected SdkSource $sdkSource,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
@@ -35,7 +42,13 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
-    return new static($configuration, $plugin_id, $plugin_definition, $container->get('config.factory'));
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $container->get('config.factory'),
+      $container->get('arcgis.sdk_source'),
+    );
   }
 
   /**
@@ -146,7 +159,7 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
       return $build;
     }
     // Enterprise items and feature layers keep the text and source only.
-    if ($policy->get('interactive') && !$this->inPreview && SupportedTypes::isInteractiveKind($entry['kind']) && PortalBoundary::isPublicOrigin($entry['source'])) {
+    if ($policy->get('interactive') && !$this->inPreview && SupportedTypes::isInteractiveKind($entry['kind']) && PortalBoundary::isPublicOrigin($entry['source']) && $this->sdkSource->allowsInteractiveViews()) {
       $mode = $this->configuration['loading'];
       $build['#attributes'] = [
         'data-arcgis-id' => $entry['id'],
@@ -158,6 +171,7 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
         'data-arcgis-layers' => (int) $policy->get('layers'),
       ];
       $build['#attached']['library'][] = 'arcgis/viewer';
+      $build['#attached']['drupalSettings']['arcgis'] = $this->sdkSource->clientSettings();
     }
     return $build;
   }

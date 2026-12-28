@@ -44,10 +44,12 @@ final class UpgradeRehearsalTest extends KernelTestBase {
     ])->save();
     $this->container->get('module_handler')->loadInclude('arcgis', 'install');
     arcgis_update_10001();
+    arcgis_update_10002();
     $this->container->get('config.factory')->reset('arcgis.settings');
     $upgraded = $this->config('arcgis.settings');
     self::assertSame([], $upgraded->get('allowed_portals'));
     self::assertSame(['map', 'scene'], $upgraded->get('allowed_kinds'));
+    self::assertSame('', $upgraded->get('sdk_base'));
     self::assertSame($catalog, $upgraded->get('catalog'));
     self::assertNotNull(ApprovedItem::lookup($upgraded, self::MAP));
     self::assertNotNull(ApprovedItem::lookup($upgraded, self::SCENE));

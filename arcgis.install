@@ -18,3 +18,26 @@ function arcgis_update_10001(): void {
   }
   $config->save();
 }
+
+/**
+ * Add the empty site-hosted Maps SDK default.
+ */
+function arcgis_update_10002(): void {
+  $config = \Drupal::configFactory()->getEditable('arcgis.settings');
+  if ($config->get('sdk_base') === NULL) {
+    $config->set('sdk_base', '');
+  }
+  $config->save();
+}
+
+/**
+ * Implements hook_requirements().
+ */
+function arcgis_requirements(string $phase): array {
+  if ($phase !== 'runtime') {
+    return [];
+  }
+  return [
+    'arcgis_sdk' => \Drupal::service('arcgis.sdk_source')->requirement(),
+  ];
+}

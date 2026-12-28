@@ -129,14 +129,24 @@ publishes files or changes the catalog.
 
 ## External services and scope
 
-The browser imports Esri's 5.1 SDK and theme from `https://js.arcgis.com`.
-Map items, tiles, fonts, workers and layer data can involve other providers.
-Review network requests, CSP, privacy, licensing and attribution for every
-approved item. Loading on request delays those connections.
+The browser imports Esri's 5.1 SDK and theme from `https://js.arcgis.com`
+unless a site administrator sets **Site-hosted Maps SDK** to a path or HTTPS
+base the site already hosts. This module never redistributes the SDK. When
+that setting is empty, behavior matches the current CDN release. When it is
+set, library definitions and the viewer load `core.js`, map components,
+workers and assets from that base only. A missing local copy leaves the
+text alternative and source link visible and does not fall back to the CDN.
+Map items, tiles, fonts, workers and layer data can still involve other
+providers. Review network requests, CSP, privacy, licensing and attribution
+for every approved item. Loading on request delays those connections.
 Handle any required consent separately. The SDK runs in the page's JavaScript context.
 Avoid loading a second ArcGIS SDK on the same page. The viewer
 disables SDK credential prompts and falls back to the item link when it
-detects a conflicting SDK session.
+detects a conflicting SDK session. Sibling modules such as
+`models_3d_arcgis` should read the `arcgis.sdk_source` service or
+`arcgis.settings:sdk_base` so a page loads one SDK. See
+[site-hosted SDK notes](docs/SITE_HOSTED_SDK.md) for license review, CSP,
+workers and assets. The Status report lists the active source.
 
 This release defaults to public ArcGIS Online items. Administrators may
 allowlist explicit HTTPS Enterprise portal roots. Unapproved hosts, tokens
@@ -151,6 +161,7 @@ Automated checks alone cannot establish accessibility of a map or dataset.
 
 - [Esri SDK documentation](https://developers.arcgis.com/javascript/latest/)
 - [Third-party SDK license](https://js.arcgis.com/5.1/LICENSE.txt)
+- [Site-hosted SDK and license review](docs/SITE_HOSTED_SDK.md)
 - [Issue queue](https://git.drupalcode.org/project/arcgis/-/work_items)
 - [Testing instructions](TESTING.md)
 - [Public item approval and portal boundaries](PUBLIC-ITEMS.md)

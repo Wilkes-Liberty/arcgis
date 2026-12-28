@@ -2,6 +2,7 @@ allowlist
 allowlisted
 analyse
 apikey
+assetsPath
 calcite
 ANGLEUNIT
 antimeridian

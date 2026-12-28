@@ -2,6 +2,7 @@ interactive: true
 autoload: false
 legend: true
 layers: true
+sdk_base: ''
 allowed_portals: []
 allowed_kinds:
   - map
