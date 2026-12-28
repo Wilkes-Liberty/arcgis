@@ -289,6 +289,61 @@ final class ArcgisTest extends BrowserTestBase {
   }
 
   /**
+   * Keeps CDN libraries when empty and withholds the viewer when missing.
+   */
+  public function testSiteHostedSdkEmptyAndMissingFallback(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalLogin($this->drupalCreateUser([
+      'administer arcgis',
+      'administer blocks',
+      'administer site configuration',
+    ]));
+    $path = 'admin/config/media/arcgis';
+    $id = '237b9584339446a0b56317b5962a4971';
+    $this->config('arcgis.settings')->set('catalog', [
+      $id => ['name' => 'Parks', 'kind' => 'map'],
+    ])->save();
+    $this->drupalGet('admin/structure/block/add/arcgis_item/stark');
+    $this->submitForm([
+      'settings[portal_id]' => $id,
+      'settings[alternative]' => 'Park and trail locations',
+      'id' => 'cityparks',
+      'region' => 'content',
+    ], 'Save block');
+    $this->drupalGet('<front>');
+    $assert = $this->assertSession();
+    $assert->elementExists('css', '[data-arcgis-id="' . $id . '"]');
+    $assert->linkExists('View Parks on ArcGIS Online');
+    $assert->pageTextContains('Park and trail locations');
+    $html = $this->getSession()->getPage()->getContent();
+    $this->assertStringContainsString('js.arcgis.com', $html);
+    $this->assertStringContainsString('arcgis/js/arcgis.js', $html);
+    $this->assertStringContainsString('"usesCdn":true', $html);
+
+    $this->drupalGet('admin/reports/status');
+    $assert->pageTextContains('Public CDN');
+    $assert->pageTextContains('js.arcgis.com');
+
+    $this->drupalGet($path);
+    $this->submitForm(['sdk_base' => 'https://js.arcgis.com/5.1/'], 'Save configuration');
+    $assert->pageTextContains('cannot point at js.arcgis.com');
+    $this->submitForm(['sdk_base' => '/libraries/missing-sdk-476e'], 'Save configuration');
+    $this->assertSame('/libraries/missing-sdk-476e', $this->config('arcgis.settings')->get('sdk_base'));
+
+    $this->drupalGet('<front>');
+    $assert->pageTextContains('Park and trail locations');
+    $assert->linkExists('View Parks on ArcGIS Online');
+    $assert->elementNotExists('css', '[data-arcgis-id]');
+    $html = $this->getSession()->getPage()->getContent();
+    $this->assertStringNotContainsString('js.arcgis.com', $html);
+    $this->assertStringNotContainsString('arcgis/js/arcgis.js', $html);
+
+    $this->drupalGet('admin/reports/status');
+    $assert->pageTextContains('Site-hosted path missing');
+    $assert->pageTextContains('/libraries/missing-sdk-476e/');
+  }
+
+  /**
    * Refuses unapproved portals and tokens, then isolates a removed allowlist.
    */
   public function testPortalAllowlistAndFeatureLayerOptIn(): void {

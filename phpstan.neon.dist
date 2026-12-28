@@ -13,3 +13,8 @@ parameters:
       message: '#PHPUnit.*RunTestsInSeparateProcesses#'
       path: tests/src/Functional/ArcgisTest.php
       reportUnmatched: false
+    -
+      identifier: attribute.notFound
+      message: '#PHPUnit.*RunTestsInSeparateProcesses#'
+      path: tests/src/Kernel/SdkSourceTest.php
+      reportUnmatched: false

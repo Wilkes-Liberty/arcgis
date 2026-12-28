@@ -48,6 +48,17 @@ function arcgis_theme(): array {
 }
 
 /**
+ * Implements hook_library_info_build().
+ *
+ * Supplies the Maps SDK from the public CDN or from the site-hosted base in
+ * arcgis.settings:sdk_base. Sibling modules should read arcgis.sdk_source
+ * instead of hard-coding js.arcgis.com.
+ */
+function arcgis_library_info_build(): array {
+  return \Drupal::service('arcgis.sdk_source')->libraries();
+}
+
+/**
  * Implements hook_visualizations_info_alter().
  *
  * The optional Visualizations module registers approved ArcGIS items. Replace

@@ -32,7 +32,7 @@ final class EditorGuide extends ControllerBase {
       ],
       'credit' => [
         $this->t('Keep the source and credits visible'),
-        $this->t('Leave the ArcGIS Online source link in place. The interactive view adds provider credits after it loads. When the SDK is blocked, visitors still have the description and the original item link.'),
+        $this->t('Leave the ArcGIS Online source link in place. The interactive view adds provider credits after it loads. When the SDK is blocked or a site-hosted copy is missing, visitors still have the description and the original item link.'),
       ],
       'replace' => [
         $this->t('Review a replacement before publishing'),

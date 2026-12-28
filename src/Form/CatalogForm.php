@@ -7,16 +7,42 @@ namespace Drupal\arcgis\Form;
 use Drupal\arcgis\ApprovedItem;
 use Drupal\arcgis\LayerContract;
 use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SdkSource;
 use Drupal\arcgis\SupportedTypes;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Manages explicit approvals without fetching user-supplied URLs.
  */
 final class CatalogForm extends ConfigFormBase {
+
+  /**
+   * Constructs the catalog and display settings form.
+   */
+  public function __construct(
+    ConfigFactoryInterface $config_factory,
+    TypedConfigManagerInterface $typedConfigManager,
+    protected SdkSource $sdkSource,
+  ) {
+    parent::__construct($config_factory, $typedConfigManager);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('config.factory'),
+      $container->get('config.typed'),
+      $container->get('arcgis.sdk_source'),
+    );
+  }
 
   /**
    * {@inheritdoc}
@@ -178,7 +204,14 @@ final class CatalogForm extends ConfigFormBase {
     $form['policy'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Display settings'),
-      '#description' => $this->t('Interactive views contact Esri and layer providers. These settings apply across the site.'),
+      '#description' => $this->t('Interactive views contact Esri and layer providers unless you host the Maps SDK on this site. These settings apply across the site.'),
+    ];
+    $form['policy']['sdk_base'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Site-hosted Maps SDK'),
+      '#default_value' => $settings->get('sdk_base') ?? '',
+      '#maxlength' => 2048,
+      '#description' => $this->t('Leave empty to load Esri 5.1 files from js.arcgis.com. To keep the SDK on this host, enter a root-relative path such as /libraries/arcgis-js-api/5.1, a public files URI, or an HTTPS base that you host. The folder must contain core.js. This module never redistributes the SDK; you supply a copy under your Esri license. If the files are missing, the text alternative and source link stay visible and the public CDN is not used. Sibling modules such as 3D Models ArcGIS should read arcgis.sdk_source so a page loads one SDK. See the site-hosted SDK notes for CSP, workers and assets.'),
     ];
     $help = [
       'interactive' => $this->t('Allow visitors to explore maps and scenes. Clear this to show only the description and source link.'),
@@ -222,6 +255,15 @@ final class CatalogForm extends ConfigFormBase {
       }
     }
     $form_state->setValue('allowed_kinds', array_values(array_unique($kinds)));
+
+    $sdk_base = trim((string) $form_state->getValue('sdk_base'));
+    $sdk_error = $this->sdkSource->validate($sdk_base);
+    if ($sdk_error) {
+      $form_state->setErrorByName('sdk_base', $sdk_error);
+    }
+    else {
+      $form_state->setValue('sdk_base', $sdk_base);
+    }
 
     $id = strtolower(trim((string) $form_state->getValue('identifier')));
     $name = trim((string) $form_state->getValue('name'));
@@ -311,6 +353,7 @@ final class CatalogForm extends ConfigFormBase {
     foreach (['interactive', 'autoload', 'legend', 'layers'] as $key) {
       $config->set($key, (bool) $form_state->getValue($key));
     }
+    $config->set('sdk_base', (string) $form_state->getValue('sdk_base'));
     $config->set('allowed_portals', $portals);
     $config->set('allowed_kinds', $kinds);
     $config->set('catalog', $catalog)->save();
