@@ -80,10 +80,19 @@
     let active;
     let timeout;
 
+    function onEscape(event) {
+      if (event.key === 'Escape' && active) {
+        event.preventDefault();
+        collapse();
+        button.focus();
+      }
+    }
+
     function collapse() {
       clearTimeout(timeout);
       // Cancel pending callbacks and let the component release its WebGL view.
       active = null;
+      document.removeEventListener('keydown', onEscape);
       viewport.replaceChildren();
       message.textContent = '';
       button.textContent = scene
@@ -101,6 +110,7 @@
         ? Drupal.t('Hide scene')
         : Drupal.t('Hide map');
       button.setAttribute('aria-expanded', 'true');
+      document.addEventListener('keydown', onEscape);
       message.textContent = Drupal.t('Loading interactive view…');
       const unavailable = () => {
         if (active === view) {

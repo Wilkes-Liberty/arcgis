@@ -195,6 +195,85 @@ final class ArcgisMediaTest extends KernelTestBase {
   }
 
   /**
+   * Keeps Media labels unique and markup safe when the provider disappears.
+   */
+  public function testFullIdsAndMissingProvider(): void {
+    $this->installEntitySchema('user');
+    $this->installEntitySchema('file');
+    $this->installEntitySchema('media');
+    $this->installSchema('file', ['file_usage']);
+    $this->installConfig(['arcgis', 'arcgis_media', 'field', 'filter', 'image', 'media', 'system', 'user']);
+    $second = 'fedcba9876543210fedcba9876543210';
+    $this->config('arcgis.settings')->set('catalog', [
+      self::ITEM => ['name' => 'River trails', 'kind' => 'map'],
+      $second => ['name' => 'River trails', 'kind' => 'scene'],
+    ])->save();
+
+    $providers = [
+      'arcgis_item' => [
+        'items' => [
+          self::ITEM => [
+            'label' => 'River trails (' . substr(self::ITEM, -6) . ')',
+            'configuration' => ['portal_id' => self::ITEM],
+          ],
+          $second => [
+            'label' => 'River trails (' . substr($second, -6) . ')',
+            'configuration' => ['portal_id' => $second],
+          ],
+        ],
+      ],
+    ];
+    $this->container->get('module_handler')->alter('visualizations_info', $providers);
+    self::assertSame('River trails (' . self::ITEM . ')', $providers['arcgis_item']['items'][self::ITEM]['label']);
+    self::assertSame('River trails (' . $second . ')', $providers['arcgis_item']['items'][$second]['label']);
+    self::assertNotSame(
+      $providers['arcgis_item']['items'][self::ITEM]['label'],
+      $providers['arcgis_item']['items'][$second]['label'],
+    );
+
+    $this->config('arcgis.settings')->set('catalog', [
+      self::ITEM => ['name' => 'River trails', 'kind' => 'feature_layer'],
+    ])->save();
+    $this->container->get('module_handler')->alter('visualizations_info', $providers);
+    self::assertArrayNotHasKey(self::ITEM, $providers['arcgis_item']['items']);
+
+    $type = MediaType::create([
+      'id' => 'map',
+      'label' => 'Map',
+      'source' => 'visualization',
+      'source_configuration' => ['source_field' => 'field_map'],
+    ]);
+    $type->save();
+    $field = FieldStorageConfig::create([
+      'entity_type' => 'media',
+      'field_name' => 'field_map',
+      'type' => 'visualization',
+    ]);
+    $field->save();
+    FieldConfig::create([
+      'field_storage' => $field,
+      'bundle' => $type->id(),
+      'label' => 'Map',
+      'required' => TRUE,
+    ])->save();
+    $media = Media::create([
+      'bundle' => $type->id(),
+      'name' => 'Other provider',
+      'status' => 1,
+      'field_map' => [
+        'value' => 'missing_provider/' . self::ITEM,
+        'alternative' => self::ALTERNATIVE,
+      ],
+    ]);
+    $media->save();
+    $summary = $media->get('field_map')->view(['type' => 'arcgis_summary', 'label' => 'hidden']);
+    $markup = (string) $this->container->get('renderer')->renderInIsolation($summary);
+    self::assertStringContainsString(self::ALTERNATIVE, $markup);
+    self::assertStringNotContainsString('data-arcgis-id', $markup);
+    self::assertStringNotContainsString('arcgis.com', $markup);
+  }
+
+  /**
    * Renders the same structured embed markup authored by CKEditor.
    */
   private function embed(Media $media): string {

@@ -2,6 +2,8 @@
 
 namespace Drupal\arcgis\Form;
 
+use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SupportedTypes;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
@@ -48,7 +50,7 @@ final class CatalogForm extends ConfigFormBase {
       ];
       $form['items'][$id]['identifier'] = ['#plain_text' => $id];
       $form['items'][$id]['kind'] = [
-        '#plain_text' => $entry['kind'] === 'scene' ? $this->t('Web Scene') : $this->t('Web Map'),
+        '#plain_text' => $entry['kind'] === SupportedTypes::SCENE ? $this->t('Web Scene') : $this->t('Web Map'),
       ];
       $form['items'][$id]['remove'] = [
         '#type' => 'checkbox',
@@ -78,7 +80,10 @@ final class CatalogForm extends ConfigFormBase {
       '#type' => 'select',
       '#title' => $this->t('Item type'),
       '#description' => $this->t('Match the type on the public item page. Choose Web Map for a 2D map or Web Scene for a 3D view.'),
-      '#options' => ['map' => $this->t('Web Map'), 'scene' => $this->t('Web Scene')],
+      '#options' => [
+        SupportedTypes::MAP => $this->t('Web Map'),
+        SupportedTypes::SCENE => $this->t('Web Scene'),
+      ],
     ];
     $form['policy'] = [
       '#type' => 'fieldset',
@@ -112,14 +117,18 @@ final class CatalogForm extends ConfigFormBase {
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
-    $id = strtolower(trim($form_state->getValue('identifier')));
-    $name = trim($form_state->getValue('name'));
+    $id = strtolower(trim((string) $form_state->getValue('identifier')));
+    $name = trim((string) $form_state->getValue('name'));
+    $kind = (string) $form_state->getValue('kind');
     if ($id !== '' || $name !== '') {
-      if (!preg_match('/^[a-f0-9]{32}$/D', $id)) {
+      if (!PortalBoundary::isPublicItemId($id)) {
         $form_state->setErrorByName('identifier', $this->t('Enter a valid ArcGIS Online item ID.'));
       }
-      if ($name === '' || strip_tags($name) !== $name) {
+      if ($name === '' || strip_tags($name) !== $name || PortalBoundary::looksLikeSecret($name)) {
         $form_state->setErrorByName('name', $this->t('Enter a plain text name.'));
+      }
+      if (!SupportedTypes::isSupportedKind($kind)) {
+        $form_state->setErrorByName('kind', $this->t('Choose a public Web Map or Web Scene.'));
       }
       if (isset($this->config('arcgis.settings')->get('catalog')[$id]) &&
         !$form_state->getValue(['items', $id, 'remove'])) {
@@ -141,8 +150,8 @@ final class CatalogForm extends ConfigFormBase {
         unset($catalog[$id]);
       }
     }
-    $id = $form_state->getValue('identifier');
-    if ($id !== '') {
+    $id = (string) $form_state->getValue('identifier');
+    if ($id !== '' && PortalBoundary::isPublicItemId($id) && SupportedTypes::isSupportedKind((string) $form_state->getValue('kind'))) {
       $catalog[$id] = [
         'name' => $form_state->getValue('name'),
         'kind' => $form_state->getValue('kind'),

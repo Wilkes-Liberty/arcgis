@@ -84,6 +84,17 @@ final class ShapefilePackageTest extends TestCase {
   }
 
   /**
+   * Refuses an incomplete dataset before any geometry is trusted.
+   */
+  public function testIncompleteDataset(): void {
+    $entries = $this->package();
+    unset($entries['folder/parks.dbf']);
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Supply one shapefile dataset with .shp, .shx, .dbf and .prj files.');
+    ShapefilePackage::inspect($entries);
+  }
+
+  /**
    * Requires the projection component.
    */
   public function testMissingProjection(): void {

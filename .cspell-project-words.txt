@@ -1,4 +1,5 @@
 analyse
+calcite
 ANGLEUNIT
 antimeridian
 arcgis

@@ -10,7 +10,10 @@
     ],
     "suggest": {
         "drupal/visualizations": "Use the optional ArcGIS Media display and placement reports.",
-        "drupal/field_guard": "Restrict access to the Media source field on compatible sites."
+        "drupal/field_guard": "Restrict access to the Media source field on compatible sites.",
+        "drupal/tool": "Required with MCP Sentinel for the optional read-only arcgis_get_item tool.",
+        "drupal/mcp_sentinel": "Governed reads for the optional ArcGIS MCP submodule on Drupal 11.4+.",
+        "drupal/audit_chain": "Count-only catalog change records for the optional Audit Chain submodule."
     },
     "require": {
         "drupal/core": "^10.3 || ^11"

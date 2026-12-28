@@ -30,11 +30,11 @@ node --test tests/viewer-lifecycle.test.cjs
 
 ## Check the catalog
 
-Approve two test items with the same name. Check that their full IDs are
-visible and that each source link and removal checkbox has a distinct
-accessible name. Remove one approval and save. Confirm that the other
-item remains approved and that existing placements of the withdrawn item
-still show the description.
+Approve a Web Map and a Web Scene with the same name. Check that their
+full IDs are visible in the catalog, the block picker and each source
+link and removal checkbox. Remove one approval and save. Confirm that the
+other item remains approved and that existing placements of the withdrawn
+item still show the description.
 
 ## Browser acceptance
 
@@ -46,9 +46,9 @@ These external examples may change. They are not installed with the module.
 1. Place the map with automatic loading. Use bounds
    `-118.55,33.9,-118.20,34.2`. Place the scene on request. Check the map
    centers near longitude -118.375 and the scene waits for interaction.
-2. At desktop and narrow mobile widths, check that both controls and credits
-   fit. Test zoom, pan, legend and layers. Tab into and out of each view,
-   collapse it with Space, reopen with Enter and verify focus remains usable.
+2. At desktop and 320px widths, check that both controls and credits
+   fit. Test zoom, pan, legend, layers and popups. Tab into and out of each view,
+   collapse it with Space or Escape, reopen with Enter and verify focus remains usable.
 3. Verify the text, source and status announcements with a screen reader.
    Compare the data alternative with the actual information in each layer.
 4. Disable JavaScript and check the descriptions and source links. Block the
