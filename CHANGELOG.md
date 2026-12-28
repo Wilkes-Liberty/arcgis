@@ -1,36 +1,21 @@
 # ArcGIS changes
 
-## 1.0.0-rc1
-
-The catalog still defaults to public ArcGIS Online. Administrators can
-allowlist explicit HTTPS Enterprise portal roots. Unapproved hosts, tokens
-and credentials are refused. Clearing the list isolates those items and
-leaves the author's text. Feature layers remain off until opted in, then
-require public fields, query-only access, a record bound and attribution.
-Dashboards and applications stay refused. Interactive views still apply
-only to public Web Maps and Web Scenes.
-
-Rebuild caches after updating. No new permissions are required. Sites
-upgrading from 1.0.0-alpha1, alpha2, alpha3 or beta1 should run database
-updates so the new portal and type defaults are stored. See issues
-[#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
-[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for live SDK,
-device and governed-connector checks that remain external.
-
 ## 1.0.0-beta1
 
-Catalog and block pickers now show the full ArcGIS Online ID so a Web Map
-and a Web Scene that share a name stay distinct. The public catalog still
-accepts only maps and scenes. Extra fields, tokens and Enterprise origins
-are ignored. Feature layers remain refused; staged shapefile inspection
-does not publish a layer.
+The catalog uses public ArcGIS Online maps and scenes by default.
+Administrators can approve specific HTTPS Enterprise portals. Removing
+a portal leaves the author’s description in place. Feature layers require
+explicit approval, public fields, query-only access, a record limit and
+attribution. Only maps and scenes have interactive views.
 
-Press Escape to close an open view. Authoring Help and the placement guide
-cover loading consent, source credits and replacements. Rebuild caches
-after updating. No new permissions are required. See issues
-[#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
-[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for the
-remaining live SDK, device and governed-connector checks.
+The catalog and block picker show full item IDs to distinguish items with
+the same name. Press Escape in an active viewer to close it and return
+focus to its button. Other viewers stay open.
+
+Run database updates to store the new portal and item type defaults.
+Rebuild caches and review the catalog. No new permissions are required.
+See [issue #8](https://git.drupalcode.org/project/arcgis/-/work_items/8)
+for remaining device, SDK and integration checks.
 
 ## 1.0.0-alpha3
 
