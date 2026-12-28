@@ -1,5 +1,11 @@
 # ArcGIS changes
 
+## 1.0.0-alpha3
+
+The approved item catalog now shows each item ID. Link and removal labels include the ID so administrators can tell identically named items apart.
+
+Rebuild Drupal caches after updating. The update requires no new permissions or configuration. See [issue #1](https://git.drupalcode.org/project/arcgis/-/work_items/1) for the remaining work.
+
 ## 1.0.0-alpha2
 
 Display approved maps and scenes with accessible alternatives, per-placement loading and recovery from viewer errors. Reuse approved items through Media and read the current public catalog entry through a permission-checked JSON route. Validate staged shapefile components locally. This release supports public ArcGIS Online items only.
