@@ -1,6 +1,7 @@
 allowlist
 allowlisted
 analyse
+apikey
 calcite
 ANGLEUNIT
 antimeridian
@@ -32,7 +33,9 @@ PRIMEM
 PROJCRS
 PROJCS
 Reapproving
+reimports
 shapefile
+storymap
 Vcount
 VDATUM
 VERTCRS
