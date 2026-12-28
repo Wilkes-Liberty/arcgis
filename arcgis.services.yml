@@ -1,0 +1,16 @@
+services:
+  arcgis.sdk_source:
+    class: Drupal\arcgis\SdkSource
+    arguments:
+      - '@config.factory'
+      - '@file_url_generator'
+      - '@file_system'
+      - '%app.root%'
+  Drupal\arcgis\SdkSource:
+    alias: arcgis.sdk_source
+  arcgis.sdk_library_cache:
+    class: Drupal\arcgis\EventSubscriber\SdkLibraryCache
+    arguments:
+      - '@cache_tags.invalidator'
+    tags:
+      - { name: event_subscriber }

@@ -8,9 +8,14 @@
  *   Drupal behavior and translation API.
  * @param {Function} once
  *   Drupal behavior initialization guard.
+ * @param {object} drupalSettings
+ *   Drupal settings, including the resolved Maps SDK base.
  */
-((Drupal, once) => {
-  const sdkBase = 'https://js.arcgis.com/5.1/';
+((Drupal, once, drupalSettings) => {
+  const settings = drupalSettings.arcgis || {};
+  const usesCdn = settings.usesCdn !== false;
+  const sdkBase = settings.sdkBase || (usesCdn ? 'https://js.arcgis.com/5.1/' : '');
+  const assetsPath = settings.assetsPath || '';
   const cleanups = new WeakMap();
   const selector = '[data-arcgis-id]';
   let components;
@@ -18,6 +23,9 @@
 
   // Share one SDK import across all placements, including AJAX replacements.
   async function loadSdk(isActive) {
+    if (!sdkBase) {
+      throw new Error('The Maps SDK source is not available.');
+    }
     if (document.readyState !== 'complete') {
       await new Promise((resolve) => {
         window.addEventListener('load', resolve, { once: true });
@@ -37,6 +45,9 @@
       window.esriConfig = window.esriConfig || {};
       window.esriConfig.request = window.esriConfig.request || {};
       window.esriConfig.request.useIdentity = false;
+      if (assetsPath) {
+        window.esriConfig.assetsPath = assetsPath;
+      }
       const style = document.createElement('link');
       style.rel = 'stylesheet';
       style.href = `${sdkBase}esri/themes/light/main.css`;
@@ -284,4 +295,4 @@
       }
     },
   };
-})(Drupal, once);
+})(Drupal, once, window.drupalSettings || {});

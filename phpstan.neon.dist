@@ -18,3 +18,8 @@ parameters:
       message: '#PHPUnit.*RunTestsInSeparateProcesses#'
       path: tests/src/Functional/SettingsFormUxTest.php
       reportUnmatched: false
+    -
+      identifier: attribute.notFound
+      message: '#PHPUnit.*RunTestsInSeparateProcesses#'
+      path: tests/src/Kernel/SdkSourceTest.php
+      reportUnmatched: false

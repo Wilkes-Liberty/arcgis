@@ -55,6 +55,11 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $max_id = $assert->fieldExists('layer[max_records]')->getAttribute('id');
     $assert->elementTextContains('css', '#' . $max_id . '--description', 'integer from 1 through 2000');
     $assert->elementTextContains('css', '#' . $max_id . '--description', 'signed-out requests');
+
+    $this->assertVisibleLabel('sdk_base', 'Site-hosted Maps SDK');
+    $sdk_id = $assert->fieldExists('sdk_base')->getAttribute('id');
+    $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'Leave empty to load Esri 5.1 files from js.arcgis.com');
+    $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'The folder must contain core.js');
   }
 
   /**
@@ -79,6 +84,13 @@ final class SettingsFormUxTest extends BrowserTestBase {
     ], 'Save configuration');
     $assert->elementExists('css', '.messages--error a[href="#edit-allowed-portals"]');
     $assert->pageTextContains('credentials, tokens or non-HTTPS');
+
+    $this->drupalGet($path);
+    $this->submitForm([
+      'sdk_base' => 'https://js.arcgis.com/5.1/',
+    ], 'Save configuration');
+    $assert->elementExists('css', '.messages--error a[href="#edit-sdk-base"]');
+    $assert->pageTextContains('cannot point at js.arcgis.com');
 
     $this->drupalGet($path);
     $this->submitForm([

@@ -12,8 +12,11 @@ vendor/bin/phpstan analyse -c "$module/phpstan.neon.dist"
 ```
 
 The functional tests exercise the real catalog and block forms, invalid input,
-authorization, revocation, loading policy, and a Layout Builder page override.
-They make no requests to Esri. The staged dataset tests construct small
+authorization, revocation, loading policy, a Layout Builder page override,
+module help, the content-section guide tab, and the site-hosted SDK empty
+versus missing-file fallback. They make no requests to Esri. Kernel tests
+resolve the `arcgis/sdk` library for the CDN, a present local path and a
+missing local path. The staged dataset tests construct small
 synthetic SHP, SHX, DBF and WKT files and exercise matching components, record
 bounds, finite coordinates, attribute alignment and projection reporting.
 They require no Esri credentials, data downloads, or live portal. Run the
