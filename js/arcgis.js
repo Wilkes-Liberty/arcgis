@@ -253,7 +253,9 @@
   // Drupal can pass the figure itself when it attaches or unloads a fragment.
   function placements(context) {
     const descendants = context.querySelectorAll(selector);
-    return context.matches?.(selector) ? [context, ...descendants] : descendants;
+    return context.matches?.(selector)
+      ? [context, ...descendants]
+      : descendants;
   }
 
   Drupal.behaviors.arcgisItem = {
@@ -262,12 +264,10 @@
     },
     detach(context, settings, trigger) {
       if (trigger === 'unload') {
-        once
-          .remove('arcgis-view', placements(context))
-          .forEach((figure) => {
-            cleanups.get(figure)?.();
-            cleanups.delete(figure);
-          });
+        once.remove('arcgis-view', placements(context)).forEach((figure) => {
+          cleanups.get(figure)?.();
+          cleanups.delete(figure);
+        });
       }
     },
   };

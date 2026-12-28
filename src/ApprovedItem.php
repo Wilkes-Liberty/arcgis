@@ -15,7 +15,7 @@ final class ApprovedItem {
    * Looks up a current, supported catalog entry.
    *
    * @return array{id: string, name: string, kind: string, source: string}|null
-   *   The whitelisted item data, or NULL when no approval applies.
+   *   The approved item data, or NULL when no approval applies.
    */
   public static function lookup(ConfigBase $policy, string $id): ?array {
     if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
