@@ -61,6 +61,32 @@ final class ArcgisTest extends BrowserTestBase {
   }
 
   /**
+   * Identifies and removes one approval with a shared name and ID suffix.
+   */
+  public function testMatchingNames(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis']));
+    $first = '1' . str_repeat('a', 31);
+    $second = '2' . str_repeat('a', 31);
+    $entry = ['name' => 'Parks', 'kind' => 'map'];
+    $this->config('arcgis.settings')->set('catalog', [$first => $entry, $second => $entry])->save();
+    $this->drupalGet('admin/config/media/arcgis');
+    $assert = $this->assertSession();
+    foreach ([$first, $second] as $id) {
+      $row = $assert->elementExists('xpath', "//tr[.//a[@href='https://www.arcgis.com/home/item.html?id=$id']]");
+      $this->assertStringContainsString($id, $row->getText());
+      $assert->elementExists('css', 'a[aria-label="Parks (' . $id . ')"]', $row);
+      $field = $assert->fieldExists("items[$id][remove]");
+      $label = $assert->elementExists('css', 'label[for="' . $field->getAttribute('id') . '"]', $row);
+      $this->assertSame("Remove approval for Parks ($id)", $label->getText());
+    }
+    $this->submitForm(["items[$second][remove]" => TRUE], 'Save configuration');
+    $assert->pageTextContains($first);
+    $assert->pageTextNotContains($second);
+    $this->assertSame([$first => $entry], $this->config('arcgis.settings')->get('catalog'));
+  }
+
+  /**
    * Places a scene in a page override without loading it inside the editor.
    */
   public function testLayout(): void {

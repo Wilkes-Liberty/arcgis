@@ -36,21 +36,23 @@ final class CatalogForm extends ConfigFormBase {
     $form['items'] = [
       '#type' => 'table',
       '#caption' => $this->t('Approved items'),
-      '#header' => [$this->t('ArcGIS Online item'), $this->t('Type'), $this->t('Remove approval')],
+      '#header' => [$this->t('ArcGIS Online item'), $this->t('Item ID'), $this->t('Type'), $this->t('Remove approval')],
       '#empty' => $this->t('Add your first public item below.'),
     ];
     foreach ($settings->get('catalog') as $id => $entry) {
       $form['items'][$id]['name'] = [
         '#type' => 'link',
         '#title' => $entry['name'],
+        '#attributes' => ['aria-label' => $this->t('@name (@id)', ['@name' => $entry['name'], '@id' => $id])],
         '#url' => Url::fromUri('https://www.arcgis.com/home/item.html', ['query' => ['id' => $id]]),
       ];
+      $form['items'][$id]['identifier'] = ['#plain_text' => $id];
       $form['items'][$id]['kind'] = [
         '#plain_text' => $entry['kind'] === 'scene' ? $this->t('Web Scene') : $this->t('Web Map'),
       ];
       $form['items'][$id]['remove'] = [
         '#type' => 'checkbox',
-        '#title' => $this->t('Remove @name', ['@name' => $entry['name']]),
+        '#title' => $this->t('Remove approval for @name (@id)', ['@name' => $entry['name'], '@id' => $id]),
         '#title_display' => 'invisible',
         '#description' => $this->t('Save to stop showing this item on the site. Its description stays in place.'),
       ];
