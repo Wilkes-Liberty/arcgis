@@ -2,10 +2,33 @@
 
 /**
  * @file
- * Theme hooks for public ArcGIS content.
+ * Hooks for public ArcGIS content.
  */
 
 use Drupal\arcgis\ApprovedItem;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
+
+/**
+ * Implements hook_help().
+ */
+function arcgis_help($route_name, RouteMatchInterface $route_match): ?string {
+  switch ($route_name) {
+    case 'help.page.arcgis':
+      $output = '<p>' . t('Place approved public ArcGIS Online maps and scenes in blocks. A site administrator approves items, then editors describe them for visitors.') . '</p>';
+      $routes = \Drupal::service('router.route_provider')->getRoutesByNames(['help.help_topic']);
+      if ($routes) {
+        $output .= '<p>' . t('Follow <a href=":url">Adding an interactive map or scene</a> for approval, placement and verification.', [
+          ':url' => Url::fromRoute('help.help_topic', ['id' => 'arcgis.setup'])->toString(),
+        ]) . '</p>';
+      }
+      else {
+        $output .= '<p>' . t('Approve items under Configuration, Media, ArcGIS. Place them with the ArcGIS block, describe the map in words and keep the source link visible.') . '</p>';
+      }
+      return $output;
+  }
+  return NULL;
+}
 
 /**
  * Implements hook_theme().

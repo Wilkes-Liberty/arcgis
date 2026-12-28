@@ -1,0 +1,4 @@
+arcgis.guide:
+  title: ArcGIS
+  route_name: arcgis.guide
+  base_route: system.admin_content
