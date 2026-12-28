@@ -1,3 +1,5 @@
+allowlist
+allowlisted
 analyse
 calcite
 ANGLEUNIT

@@ -14,6 +14,18 @@ arcgis.settings:
     layers:
       type: boolean
       label: 'Show layer list'
+    allowed_portals:
+      type: sequence
+      label: 'Allowed Enterprise portal roots'
+      sequence:
+        type: string
+        label: 'Portal root'
+    allowed_kinds:
+      type: sequence
+      label: 'Allowed item types'
+      sequence:
+        type: string
+        label: 'Item type'
     catalog:
       type: sequence
       label: 'Approved items'
@@ -26,13 +38,34 @@ arcgis.settings:
           kind:
             type: string
             label: 'Viewer type'
+          portal:
+            type: string
+            label: 'Portal root'
+          fields:
+            type: sequence
+            label: 'Public layer fields'
+            sequence:
+              type: string
+              label: 'Field name'
+          capabilities:
+            type: sequence
+            label: 'Allowed layer operations'
+            sequence:
+              type: string
+              label: 'Operation'
+          attribution:
+            type: text
+            label: 'Layer attribution'
+          max_records:
+            type: integer
+            label: 'Maximum records'
 block.settings.arcgis_item:
   type: block_settings
   label: 'ArcGIS item'
   mapping:
     portal_id:
       type: string
-      label: 'ArcGIS Online item ID'
+      label: 'ArcGIS item ID'
     alternative:
       type: text
       label: 'Text alternative'

@@ -22,7 +22,13 @@ final class ItemData extends ControllerBase {
     $policy = $this->config('arcgis.settings');
     $item = ApprovedItem::lookup($policy, $identifier);
     $payload = $item ? [
-      'item' => $item,
+      'item' => [
+        'id' => $item['id'],
+        'name' => $item['name'],
+        'kind' => $item['kind'],
+        'source' => $item['source'],
+        'portal' => $item['portal'],
+      ],
       'viewer' => [
         'interactive' => (bool) $policy->get('interactive'),
         'autoload' => (bool) $policy->get('autoload'),

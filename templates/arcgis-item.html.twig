@@ -7,11 +7,15 @@
 <figure{{ attributes.addClass('arcgis-item') }}>
   <figcaption>
     <p>{{ alternative }}</p>
-    <a href="{{ source }}">{{ 'View @name on ArcGIS Online'|t({'@name': name}) }}</a>
+    {% if portal and portal != 'https://www.arcgis.com' %}
+      <a href="{{ source }}">{{ 'View @name on the approved portal'|t({'@name': name}) }}</a>
+    {% else %}
+      <a href="{{ source }}">{{ 'View @name on ArcGIS Online'|t({'@name': name}) }}</a>
+    {% endif %}
     {% if attributes.hasAttribute('data-arcgis-id') %}
       <details>
         <summary>{{ 'How to explore this view'|t }}</summary>
-        <p>{{ 'Showing the view connects to ArcGIS and the data providers. Use Tab to reach the controls and Enter or Space to activate a button. Hide the view to return to the description. The source link opens the original item on ArcGIS Online.'|t }}</p>
+        <p>{{ 'Showing the view connects to ArcGIS and the data providers. Use Tab to reach the controls and Enter or Space to activate a button. Press Escape to close an open view. Hide the view to return to the description. The source link opens the original item.'|t }}</p>
       </details>
     {% endif %}
   </figcaption>

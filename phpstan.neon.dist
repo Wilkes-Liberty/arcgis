@@ -5,6 +5,7 @@ parameters:
     - modules
     - tests
     - arcgis.module
+    - arcgis.install
   ignoreErrors:
     # Drupal 10 runs PHPUnit 9, which predates the process isolation attribute.
     -

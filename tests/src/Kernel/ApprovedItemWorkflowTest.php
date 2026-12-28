@@ -105,6 +105,7 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
         'name' => 'Regional trails',
         'kind' => 'map',
         'source' => 'https://www.arcgis.com/home/item.html?id=' . self::MAP,
+        'portal' => 'https://www.arcgis.com',
       ],
       'viewer' => ['interactive' => TRUE, 'autoload' => FALSE, 'legend' => TRUE, 'layers' => TRUE],
     ], $payload);
@@ -187,6 +188,8 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
     self::assertTrue($exported['autoload']);
     self::assertArrayNotHasKey('token', $exported);
     self::assertArrayNotHasKey('portal', $exported['catalog'][self::MAP]);
+    self::assertSame([], $exported['allowed_portals']);
+    self::assertSame(['map', 'scene'], $exported['allowed_kinds']);
 
     $this->config('arcgis.settings')->set('catalog', [])->set('autoload', FALSE)->save();
     foreach ([1, 2] as $pass) {

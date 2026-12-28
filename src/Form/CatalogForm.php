@@ -1,11 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\arcgis\Form;
 
+use Drupal\arcgis\ApprovedItem;
+use Drupal\arcgis\LayerContract;
 use Drupal\arcgis\PortalBoundary;
 use Drupal\arcgis\SupportedTypes;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 
 /**
@@ -32,29 +37,44 @@ final class CatalogForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $settings = $this->config('arcgis.settings');
+    $policy = PortalBoundary::policyFrom($settings);
     $form['help'] = [
       '#markup' => $this->t('Verify each item and its layers while signed out. Check the publisher, terms and accessible alternatives. Place approved items using the ArcGIS block in Block layout or Layout Builder.'),
     ];
     $form['items'] = [
       '#type' => 'table',
       '#caption' => $this->t('Approved items'),
-      '#header' => [$this->t('ArcGIS Online item'), $this->t('Item ID'), $this->t('Type'), $this->t('Remove approval')],
+      '#header' => [
+        $this->t('Source item'),
+        $this->t('Item ID'),
+        $this->t('Type'),
+        $this->t('Portal'),
+        $this->t('Remove approval'),
+      ],
       '#empty' => $this->t('Add your first public item below.'),
     ];
     foreach ($settings->get('catalog') as $id => $entry) {
-      $form['items'][$id]['name'] = [
+      $approved = ApprovedItem::lookup($settings, (string) $id);
+      $name = is_array($entry) && isset($entry['name']) ? (string) $entry['name'] : (string) $id;
+      $kind = is_array($entry) && isset($entry['kind']) ? (string) $entry['kind'] : '';
+      $portal = $approved['portal'] ?? PortalBoundary::PUBLIC_ORIGIN;
+      $source = $approved['source'] ?? PortalBoundary::sourceUrl((string) $id);
+      $form['items'][$id]['name'] = $source ? [
         '#type' => 'link',
-        '#title' => $entry['name'],
-        '#attributes' => ['aria-label' => $this->t('@name (@id)', ['@name' => $entry['name'], '@id' => $id])],
-        '#url' => Url::fromUri('https://www.arcgis.com/home/item.html', ['query' => ['id' => $id]]),
-      ];
+        '#title' => $name,
+        '#attributes' => ['aria-label' => $this->t('@name (@id)', ['@name' => $name, '@id' => $id])],
+        '#url' => Url::fromUri($source),
+      ] : ['#plain_text' => $name];
       $form['items'][$id]['identifier'] = ['#plain_text' => $id];
       $form['items'][$id]['kind'] = [
-        '#plain_text' => $entry['kind'] === SupportedTypes::SCENE ? $this->t('Web Scene') : $this->t('Web Map'),
+        '#plain_text' => $this->kindLabel($kind),
+      ];
+      $form['items'][$id]['portal'] = [
+        '#plain_text' => PortalBoundary::isPublicPortal($portal) ? $this->t('ArcGIS Online') : $portal,
       ];
       $form['items'][$id]['remove'] = [
         '#type' => 'checkbox',
-        '#title' => $this->t('Remove approval for @name (@id)', ['@name' => $entry['name'], '@id' => $id]),
+        '#title' => $this->t('Remove approval for @name (@id)', ['@name' => $name, '@id' => $id]),
         '#title_display' => 'invisible',
         '#description' => $this->t('Save to stop showing this item on the site. Its description stays in place.'),
       ];
@@ -63,13 +83,13 @@ final class CatalogForm extends ConfigFormBase {
       '#type' => 'details',
       '#title' => $this->t('Approve a public item'),
       '#open' => !$settings->get('catalog'),
-      '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, remove its approval and add the same ID again.'),
+      '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, remove its approval and add the same ID again. Credentials, tokens and unlisted portal addresses are refused.'),
     ];
     $form['add']['identifier'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Item ID'),
       '#maxlength' => 32,
-      '#description' => $this->t('Copy the 32 hexadecimal characters after id= on the ArcGIS Online item page. Do not paste a URL or token.'),
+      '#description' => $this->t('Copy the 32 hexadecimal characters after id= on the item page. Do not paste a URL or token.'),
     ];
     $form['add']['name'] = [
       '#type' => 'textfield',
@@ -79,11 +99,81 @@ final class CatalogForm extends ConfigFormBase {
     $form['add']['kind'] = [
       '#type' => 'select',
       '#title' => $this->t('Item type'),
-      '#description' => $this->t('Match the type on the public item page. Choose Web Map for a 2D map or Web Scene for a 3D view.'),
+      '#description' => $this->t('Match the type on the public item page. Feature layers need the opt-in below and never load the interactive SDK.'),
       '#options' => [
         SupportedTypes::MAP => $this->t('Web Map'),
         SupportedTypes::SCENE => $this->t('Web Scene'),
+        SupportedTypes::FEATURE_LAYER => $this->t('Feature layer'),
       ],
+    ];
+    $portal_options = [PortalBoundary::PUBLIC_ORIGIN => $this->t('ArcGIS Online (public)')];
+    foreach ($policy['allowed_portals'] as $root) {
+      $portal_options[$root] = $root;
+    }
+    $form['add']['portal'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Portal'),
+      '#options' => $portal_options,
+      '#default_value' => PortalBoundary::PUBLIC_ORIGIN,
+      '#description' => $this->t('Enterprise portal roots must be listed below first. The public SDK is never pointed at an Enterprise item. Credentials are never stored.'),
+    ];
+    $form['add']['layer'] = [
+      '#type' => 'details',
+      '#tree' => TRUE,
+      '#title' => $this->t('Feature layer review'),
+      '#open' => FALSE,
+      '#description' => $this->t('Required only for a feature layer. Record the public fields, a query bound and attribution. Editing, downloads, attachments and identity grants are refused.'),
+      '#states' => [
+        'visible' => [
+          ':input[name="kind"]' => ['value' => SupportedTypes::FEATURE_LAYER],
+        ],
+      ],
+    ];
+    $form['add']['layer']['fields'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Public fields'),
+      '#description' => $this->t('Comma-separated field names that a signed-out visitor may see. Omit contact, credential and identifier columns.'),
+    ];
+    $form['add']['layer']['capabilities'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Allowed operations'),
+      '#options' => ['query' => $this->t('Query')],
+      '#default_value' => ['query'],
+    ];
+    $form['add']['layer']['max_records'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Maximum records'),
+      '#min' => 1,
+      '#max' => LayerContract::MAX_RECORDS_LIMIT,
+      '#default_value' => 200,
+    ];
+    $form['add']['layer']['attribution'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Attribution'),
+      '#description' => $this->t('Plain-text credit for the public dataset.'),
+    ];
+    $form['boundary'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Portal boundary'),
+      '#open' => $policy['allowed_portals'] !== [],
+      '#description' => $this->t('Leave the list empty to keep public ArcGIS Online as the only portal. Each additional line must be an HTTPS Enterprise portal root with no credentials, query string or token. Clearing the list immediately isolates those items: lookups stop and only the author text remains. Drupal does not store passwords, tokens or refresh grants. When a portal grant expires, remove the root from this list.'),
+    ];
+    $form['boundary']['allowed_portals'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Allowed Enterprise portal roots'),
+      '#default_value' => implode("\n", $policy['allowed_portals']),
+      '#description' => $this->t('One HTTPS root per line, for example https://gis.example.gov/portal. Named org sites and arbitrary hosts are refused until listed here.'),
+    ];
+    $form['boundary']['allowed_kinds'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Item types this site may approve'),
+      '#options' => [
+        SupportedTypes::MAP => $this->t('Web Map'),
+        SupportedTypes::SCENE => $this->t('Web Scene'),
+        SupportedTypes::FEATURE_LAYER => $this->t('Feature layer (opt in)'),
+      ],
+      '#default_value' => $policy['allowed_kinds'],
+      '#description' => $this->t('Web Maps and Web Scenes are the default. Feature layers stay fail-closed until checked. Dashboards, StoryMaps and applications cannot be enabled.'),
     ];
     $form['policy'] = [
       '#type' => 'fieldset',
@@ -117,25 +207,75 @@ final class CatalogForm extends ConfigFormBase {
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
+    $portals = $this->parsePortalList((string) $form_state->getValue('allowed_portals'));
+    foreach ($portals['errors'] as $message) {
+      $form_state->setErrorByName('allowed_portals', $message);
+    }
+    $form_state->setValue('allowed_portals', $portals['roots']);
+    $kinds = array_values(array_filter((array) $form_state->getValue('allowed_kinds')));
+    if (!in_array(SupportedTypes::MAP, $kinds, TRUE) && !in_array(SupportedTypes::SCENE, $kinds, TRUE) && !in_array(SupportedTypes::FEATURE_LAYER, $kinds, TRUE)) {
+      $kinds = [SupportedTypes::MAP, SupportedTypes::SCENE];
+    }
+    foreach ($kinds as $kind) {
+      if (!SupportedTypes::isCatalogKind((string) $kind)) {
+        $form_state->setErrorByName('allowed_kinds', $this->t('Choose Web Map, Web Scene or Feature layer.'));
+      }
+    }
+    $form_state->setValue('allowed_kinds', array_values(array_unique($kinds)));
+
     $id = strtolower(trim((string) $form_state->getValue('identifier')));
     $name = trim((string) $form_state->getValue('name'));
     $kind = (string) $form_state->getValue('kind');
+    $portal = (string) $form_state->getValue('portal');
     if ($id !== '' || $name !== '') {
       if (!PortalBoundary::isPublicItemId($id)) {
         $form_state->setErrorByName('identifier', $this->t('Enter a valid ArcGIS Online item ID.'));
       }
-      if ($name === '' || strip_tags($name) !== $name || PortalBoundary::looksLikeSecret($name)) {
+      if ($name === '' || strip_tags($name) !== $name || PortalBoundary::looksLikeSecret($name, $portals['roots'])) {
         $form_state->setErrorByName('name', $this->t('Enter a plain text name.'));
       }
-      if (!SupportedTypes::isSupportedKind($kind)) {
-        $form_state->setErrorByName('kind', $this->t('Choose a public Web Map or Web Scene.'));
+      if (!SupportedTypes::isAllowedKind($kind, $form_state->getValue('allowed_kinds'))) {
+        $form_state->setErrorByName('kind', $this->t('Choose a type this site has opted into.'));
+      }
+      if (!PortalBoundary::isAllowedPortal($portal, $portals['roots'])) {
+        $form_state->setErrorByName('portal', $this->t('Choose ArcGIS Online or an allowlisted Enterprise portal root.'));
       }
       if (isset($this->config('arcgis.settings')->get('catalog')[$id]) &&
         !$form_state->getValue(['items', $id, 'remove'])) {
         $form_state->setErrorByName('identifier', $this->t('This item is already approved.'));
       }
+      if ($kind === SupportedTypes::FEATURE_LAYER) {
+        $fields = preg_split('/\s*,\s*/', trim((string) $form_state->getValue(['layer', 'fields']))) ?: [];
+        $fields = array_values(array_filter($fields, static fn(string $field): bool => $field !== ''));
+        $capabilities = array_values(array_filter((array) $form_state->getValue(['layer', 'capabilities'])));
+        $proposal = [
+          'kind' => SupportedTypes::FEATURE_LAYER,
+          'name' => $name,
+          'portal' => $portal,
+          'fields' => $fields,
+          'capabilities' => $capabilities,
+          'max_records' => $form_state->getValue(['layer', 'max_records']),
+          'attribution' => trim((string) $form_state->getValue(['layer', 'attribution'])),
+        ];
+        $decision = LayerContract::evaluate($proposal, [
+          'allowed_portals' => $portals['roots'],
+          'allowed_kinds' => $form_state->getValue('allowed_kinds'),
+        ]);
+        if (empty($decision['supported'])) {
+          $form_state->setErrorByName('layer', $decision['reason']);
+        }
+        else {
+          $form_state->setValue('layer_entry', [
+            'fields' => $decision['fields'],
+            'capabilities' => $decision['capabilities'],
+            'max_records' => $decision['max_records'],
+            'attribution' => $decision['attribution'],
+          ]);
+        }
+      }
       $form_state->setValue('identifier', $id);
       $form_state->setValue('name', $name);
+      $form_state->setValue('portal', PortalBoundary::normalizePortalRoot($portal) ?? PortalBoundary::PUBLIC_ORIGIN);
     }
   }
 
@@ -151,17 +291,80 @@ final class CatalogForm extends ConfigFormBase {
       }
     }
     $id = (string) $form_state->getValue('identifier');
-    if ($id !== '' && PortalBoundary::isPublicItemId($id) && SupportedTypes::isSupportedKind((string) $form_state->getValue('kind'))) {
-      $catalog[$id] = [
+    $kind = (string) $form_state->getValue('kind');
+    $kinds = $form_state->getValue('allowed_kinds');
+    $portals = $form_state->getValue('allowed_portals');
+    if ($id !== '' && PortalBoundary::isPublicItemId($id) && SupportedTypes::isAllowedKind($kind, $kinds)) {
+      $row = [
         'name' => $form_state->getValue('name'),
-        'kind' => $form_state->getValue('kind'),
+        'kind' => $kind,
       ];
+      $portal = (string) $form_state->getValue('portal');
+      if ($portal !== '' && $portal !== PortalBoundary::PUBLIC_ORIGIN) {
+        $row['portal'] = $portal;
+      }
+      if ($kind === SupportedTypes::FEATURE_LAYER) {
+        $row += $form_state->getValue('layer_entry') ?? [];
+      }
+      $catalog[$id] = $row;
     }
     foreach (['interactive', 'autoload', 'legend', 'layers'] as $key) {
       $config->set($key, (bool) $form_state->getValue($key));
     }
+    $config->set('allowed_portals', $portals);
+    $config->set('allowed_kinds', $kinds);
     $config->set('catalog', $catalog)->save();
     parent::submitForm($form, $form_state);
+  }
+
+  /**
+   * Parses and validates Enterprise portal roots from the textarea.
+   *
+   * @return array{roots: list<string>, errors: list<\Drupal\Core\StringTranslation\TranslatableMarkup>}
+   *   Normalized roots and any refusal messages.
+   */
+  private function parsePortalList(string $raw): array {
+    $roots = [];
+    $errors = [];
+    foreach (preg_split('/\R/', $raw) ?: [] as $line) {
+      $line = trim($line);
+      if ($line === '') {
+        continue;
+      }
+      if (PortalBoundary::containsSecret(['value' => $line]) && !PortalBoundary::isAllowedPortal($line, [$line])) {
+        $errors[] = $this->t('Portal roots cannot include credentials, tokens or non-HTTPS hosts.');
+        continue;
+      }
+      $root = PortalBoundary::normalizePortalRoot($line);
+      if ($root === NULL) {
+        $errors[] = $this->t('Each portal root must be an HTTPS host with an optional path and no query string.');
+        continue;
+      }
+      if (PortalBoundary::isPublicPortal($root)) {
+        continue;
+      }
+      $roots[] = $root;
+    }
+    return ['roots' => array_values(array_unique($roots)), 'errors' => $errors];
+  }
+
+  /**
+   * Returns the translated catalog type label.
+   */
+  private function kindLabel(string $kind): TranslatableMarkup|string {
+    switch ($kind) {
+      case SupportedTypes::MAP:
+        return $this->t('Web Map');
+
+      case SupportedTypes::SCENE:
+        return $this->t('Web Scene');
+
+      case SupportedTypes::FEATURE_LAYER:
+        return $this->t('Feature layer');
+
+      default:
+        return $kind;
+    }
   }
 
 }

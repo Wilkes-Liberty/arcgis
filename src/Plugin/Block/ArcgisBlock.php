@@ -4,6 +4,7 @@ namespace Drupal\arcgis\Plugin\Block;
 
 use Drupal\arcgis\ApprovedItem;
 use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SupportedTypes;
 use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
@@ -144,7 +145,8 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
     if (!$entry) {
       return $build;
     }
-    if ($policy->get('interactive') && !$this->inPreview) {
+    // Enterprise items and feature layers keep the text and source only.
+    if ($policy->get('interactive') && !$this->inPreview && SupportedTypes::isInteractiveKind($entry['kind']) && PortalBoundary::isPublicOrigin($entry['source'])) {
       $mode = $this->configuration['loading'];
       $build['#attributes'] = [
         'data-arcgis-id' => $entry['id'],

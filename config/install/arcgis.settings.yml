@@ -2,4 +2,8 @@ interactive: true
 autoload: false
 legend: true
 layers: true
+allowed_portals: []
+allowed_kinds:
+  - map
+  - scene
 catalog: []

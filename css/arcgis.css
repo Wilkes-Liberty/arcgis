@@ -26,17 +26,34 @@
 }
 
 @media (max-width: 20rem) {
+  .arcgis-item,
+  .arcgis-item figcaption,
+  .arcgis-item .arcgis-item__toggle,
+  .arcgis-item [role="status"] {
+    width: 100%;
+    max-width: 100%;
+  }
+
   .arcgis-item__viewport > :is(arcgis-map, arcgis-scene) {
     height: 16rem;
   }
 
   .arcgis-item .arcgis-item__toggle {
-    width: 100%;
+    display: block;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .arcgis-item__viewport > :is(arcgis-map, arcgis-scene) {
     --calcite-duration-factor: 0;
+  }
+
+  .arcgis-item *,
+  .arcgis-item *::before,
+  .arcgis-item *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

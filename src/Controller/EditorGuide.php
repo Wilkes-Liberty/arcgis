@@ -20,7 +20,7 @@ final class EditorGuide extends ControllerBase {
     $steps = [
       'choose' => [
         $this->t('Choose an approved source'),
-        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. Compare the full item ID when two items share a name. If a map is missing, ask the catalog administrator to check its sharing and layer access.'),
+        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. Compare the full item ID when two items share a name. Feature layers and Enterprise items, when allowed, keep the description and source link without loading the public SDK. If a map is missing, ask the catalog administrator to check its sharing, portal allowlist and layer access.'),
       ],
       'describe' => [
         $this->t('Describe the information in the map'),
