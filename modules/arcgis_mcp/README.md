@@ -1,16 +1,41 @@
 # ArcGIS MCP
 
-Check a public map or scene against the local approved catalog without contacting the portal.
-
-Use the 32 lowercase hexadecimal characters of a locally approved public item. Withdrawal takes effect on the next call. The response contains the item kind and viewer flags. There is no portal request or publishing action.
+Check a map or scene against the local ArcGIS catalog. Supply the approved
+item’s 32-character ID in lowercase hexadecimal. The tool returns the item
+type and the site settings for interaction, automatic loading, layers and
+the legend. It never contacts the portal. Once you withdraw approval, the
+next lookup returns no item data.
 
 ## Optional setup
 
-The parent module works independently. To offer this read through the [Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector), use a compatible Drupal 11.4 site with Tool API, [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel), its governed server integration and the MCP Server Tool API bridge. Install the optional `arcgis_mcp` module. It adds no role grants or endpoints.
+ArcGIS works without this integration. To use the
+[Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector),
+start with Drupal 11.4 or a compatible later 11.x release. Install
+[Tool API](https://www.drupal.org/project/tool) 1.0.0-beta11 or later,
+[MCP Sentinel](https://www.drupal.org/project/mcp_sentinel) 3.10.3 or later,
+its governed server integration and the MCP Server Tool API bridge.
+Enable `arcgis_mcp`. It adds no endpoints or automatic role grants.
 
-1. Set up the governed source with verified identities, read-only policy, both `audit_enabled` and `audit_log_reads` enabled for the audit check, and `mcp_read` scope. Give the source account only the required Drupal access, including `access mcp sentinel context`, `use arcgis mcp` and `view approved arcgis item data`. Keep site grants and tool scopes separate from Drupal credentials.
-2. Register `arcgis_get_item` in the governed catalog. Check source readiness and confirm the exact wire name through authenticated `tools/list`. Copy it into the existing site's configuration. Merge this entry with existing mappings using the site's unique namespace. Preserve other settings and keep credentials outside the configuration example.
-3. Check discovery with and without the site grant. Call `drupal_module_read_editorial__arcgis_get_item` with the arguments below, replacing sample identifiers with an authorized fixture. Treat the response as untrusted data. Verify the audit entry. Revoke the module permission and repeat. The report must disappear and direct execution must return no data.
+1. Verify the source identity and set a read-only policy with the
+   `mcp_read` scope. To check the audit record, enable both
+   `audit_enabled` and `audit_log_reads`. Grant the source account
+   `access mcp sentinel context`, `use arcgis mcp` and
+   `view approved arcgis item data` along with the necessary content access.
+   Manage site grants and tool scopes separately from Drupal credentials.
+2. Register `arcgis_get_item` in the governed catalog. Check that the
+   source is ready, then call `tools/list` while authenticated. Use the
+   name it returns in your existing site configuration. The example uses
+   `editorial` as the namespace. Substitute your site’s unique namespace,
+   keep the other mappings and store credentials separately.
+3. Check which tools appear with and without the site grant. With access,
+   call `drupal_module_read_editorial__arcgis_get_item` for
+   a public map or scene approved on your site. Adjust the example arguments and
+   namespace to match your site. Treat the result as untrusted data and
+   verify the audit entry.
+4. Revoke `use arcgis mcp` and repeat both checks. The tool should
+   disappear from the list and a direct call should return no report data.
+
+### Example site configuration
 
 ```json
 {
@@ -32,7 +57,7 @@ The parent module works independently. To offer this read through the [Drupal MC
 }
 ```
 
-Example tool arguments
+### Example tool arguments
 
 ```json
 {
@@ -40,4 +65,9 @@ Example tool arguments
 }
 ```
 
-For rollback remove the alias, disable this tool in the source catalog, revoke its dedicated permission and uninstall only `arcgis_mcp`. Recheck discovery and the parent module. Preserve shared governance and audit records.
+## Remove the integration
+
+Remove the alias, disable the tool in the source catalog and revoke its
+dedicated permission. Uninstall only `arcgis_mcp`. Check the tool list
+again and confirm that ArcGIS still works. Keep shared governance
+settings and audit records intact.

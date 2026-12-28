@@ -2,18 +2,26 @@
 
 ## 1.0.0-alpha3
 
-The approved item catalog now shows each item ID. Link and removal labels include the ID so administrators can tell identically named items apart.
+The approved items table now shows the full ArcGIS Online ID for each
+map or scene. The source link and **Remove approval** checkbox include
+that ID in their accessible names so you can tell same-name items apart.
 
-Rebuild Drupal caches after updating. The update requires no new permissions or configuration. See [issue #1](https://git.drupalcode.org/project/arcgis/-/work_items/1) for the remaining work.
+Rebuild Drupal caches after updating. No new permissions or configuration
+are required. See [issue #1](https://git.drupalcode.org/project/arcgis/-/work_items/1)
+for the remaining checks.
 
 ## 1.0.0-alpha2
 
-Display approved maps and scenes with accessible alternatives, per-placement loading and recovery from viewer errors. Reuse approved items through Media and read the current public catalog entry through a permission-checked JSON route. Validate staged shapefile components locally. This release supports public ArcGIS Online items only.
+Place approved public ArcGIS Online maps and scenes, choose when each
+viewer loads and provide an accessible alternative. Reuse items through
+Media with [Visualizations](https://www.drupal.org/project/visualizations).
+Authorized clients can read an approved catalog entry through a JSON
+endpoint. You can also check staged shapefile components locally.
 
-The base module works without MCP, Sentinel or Audit Chain. On compatible
-Drupal 11.4 sites, the optional read-only MCP tool requires MCP Sentinel.
-The separate Audit Chain observer works without a connector. Both features
-are disabled by default. See the [setup instructions](README.md).
+On compatible Drupal 11.4 sites, you can enable a read-only tool with
+[MCP Sentinel](https://www.drupal.org/project/mcp_sentinel) or record
+changes independently with [Audit Chain](https://www.drupal.org/project/audit_chain).
+Both integrations are off by default. See the [setup instructions](README.md).
 
 ### Upgrading from alpha1
 

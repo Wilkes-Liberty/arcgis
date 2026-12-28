@@ -4,18 +4,19 @@ top_level: true
 ---
 {% set guide %}{% trans %}ArcGIS placement guide{% endtrans %}{% endset %}
 {% set destination %}{% trans %}ArcGIS settings{% endtrans %}{% endset %}
-<p>{% trans %}Open each step as you work. Use the link below the steps to check your setup if you have access.{% endtrans %}</p>
+<p>{% trans %}A site administrator approves the public item. An editor can then place it on a page and explain what it shows.{% endtrans %}</p>
 <details open>
   <summary>{% trans %}1. Check sharing{% endtrans %}</summary>
   <p>{% trans %}Open the ArcGIS Online item in a signed-out browser. Confirm that visitors can see the item and each required layer. Use a public Web Map or Web Scene.{% endtrans %}</p>
 </details>
 <details>
   <summary>{% trans %}2. Approve an item{% endtrans %}</summary>
-  <p>{% trans %}Copy the 32-character item ID. In the settings below, enter the ID and a recognizable name, select the matching type and save. Review whether the site should contact external services automatically.{% endtrans %}</p>
+  <p>{% trans %}Under Configuration, open Media and choose ArcGIS. Enter the 32-character item ID and a recognizable name, select the matching type and save. Decide whether the viewer should load automatically or wait for a visitor to open it.{% endtrans %}</p>
+  <p>{% trans %}Two items can have the same name. Before removing approval, compare the full item ID in the table with the ID on the ArcGIS Online item page. Select Remove approval for that row and save. Existing placements keep their descriptions.{% endtrans %}</p>
 </details>
 <details>
   <summary>{% trans %}3. Add a block{% endtrans %}</summary>
-  <p>{% trans %}In Layout Builder choose Add block, then the ArcGIS map or scene block. Select the item and describe the main finding in words. Include a nearby table or download for exact values.{% endtrans %}</p>
+  <p>{% trans %}In Layout Builder, choose Add block, then the ArcGIS map or scene block. Select the item and describe the main finding in words. Include a nearby table or download for exact values.{% endtrans %}</p>
 </details>
 <details>
   <summary>{% trans %}4. Verify the result{% endtrans %}</summary>

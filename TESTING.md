@@ -17,7 +17,7 @@ They make no requests to Esri. The staged dataset tests construct small
 synthetic SHP, SHX, DBF and WKT files and exercise matching components, record
 bounds, finite coordinates, attribute alignment and projection reporting.
 They require no Esri credentials, data downloads, or live portal. Run the
-ArcGIS kernel tests with Visualizations available to check reusable Media,
+ArcGIS kernel tests with [Visualizations](https://www.drupal.org/project/visualizations) available to check reusable Media,
 the core embed filter, access, revocation and client metadata. The standalone
 guide and data tests run with only Drupal core and ArcGIS enabled.
 
@@ -27,6 +27,14 @@ reattaching and unloading a figure when Drupal passes the figure itself.
 ```sh
 node --test tests/viewer-lifecycle.test.cjs
 ```
+
+## Check the catalog
+
+Approve two test items with the same name. Check that their full IDs are
+visible and that each source link and removal checkbox has a distinct
+accessible name. Remove one approval and save. Confirm that the other
+item remains approved and that existing placements of the withdrawn item
+still show the description.
 
 ## Browser acceptance
 

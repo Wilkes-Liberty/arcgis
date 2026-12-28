@@ -1,9 +1,30 @@
 # ArcGIS Audit Chain
 
-One change to the main ArcGIS settings records added, removed and changed catalog counts and the names of changed viewer options. No item IDs or URLs are supplied. Reordering the catalog alone produces no entry. This does not track remote portal changes or visitor activity.
+When you change the ArcGIS catalog or viewer settings, this optional
+module records how many items you added, removed or changed and which
+viewer options changed. It leaves out item IDs, names and URLs. Reordering
+the catalog by itself creates no record. The module does not track portal
+activity, page views or access checks.
 
-Enable `arcgis_audit_chain` only on a compatible Drupal 11.4 site that wants this history. The parent module works independently. This observer needs [Audit Chain](https://www.drupal.org/project/audit_chain) and does not require the [Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector) or [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel). It creates no permissions and records no views or access checks.
+## Set up and verify
 
-Review retention and privacy first. [Audit Chain](https://www.drupal.org/project/audit_chain) itself records the account ID and request information including the client IP and user agent when available. Confirm the site's signing, encryption and scheduled verification settings separately. Monitor the `arcgis_audit_chain` log channel for append failures. This is an optional activity record. A failed append produces a generic error and cannot certify that every change was captured. It is not a precondition for saving.
+1. On Drupal 11.4 or a compatible later 11.x release, install
+   [Audit Chain](https://www.drupal.org/project/audit_chain) 1.14.2 or later.
+   Review access and retention first. Audit Chain records account IDs and
+   request information, including the IP address and user agent when
+   available. Check signing, encryption and scheduled verification settings.
+2. Enable `arcgis_audit_chain` on a test site. It adds no permissions and
+   works without [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel)
+   or the [Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector).
+3. Change one viewer setting. Check for one `settings_changed` record on
+   the `arcgis` channel. View the catalog and change an unrelated setting.
+   Neither action should add a record. Verify the chain.
 
-Test a change on a disposable site. Confirm exactly one `arcgis` record, then check an unrelated change and a read for zero additional records. Verify the chain. To stop new records uninstall only `arcgis_audit_chain`. Leave the parent and existing [Audit Chain](https://www.drupal.org/project/audit_chain) records intact.
+## Logging failures and removal
+
+A logging failure does not prevent Drupal from saving the change. Check
+the `arcgis_audit_chain` channel for errors. If logging failed, the audit
+history may be incomplete.
+
+To stop recording changes, uninstall only `arcgis_audit_chain`. Leave
+ArcGIS and the existing audit records in place.
