@@ -70,7 +70,7 @@ Automated checks alone cannot establish accessibility of a map or dataset.
 
 - [Esri SDK documentation](https://developers.arcgis.com/javascript/latest/)
 - [Third-party SDK license](https://js.arcgis.com/5.1/LICENSE.txt)
-- [Issue queue](https://www.drupal.org/project/issues/arcgis)
+- [Issue queue](https://git.drupalcode.org/project/arcgis/-/work_items)
 - [Testing instructions](TESTING.md)
 
 ## Maintainers
