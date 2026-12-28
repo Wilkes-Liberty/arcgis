@@ -22,7 +22,7 @@ Do not accept a raw feature layer, editing service, application or uploaded
 dataset as a map. A future read-only layer provider would need a separate
 approval per service and layer, explicit field and geometry limits, bounded
 queries and a public equivalent. Recheck the service when its schema changes.
-Disable on drift, new capabilities or an expired review. A local shapefile
+Withdraw approval if the public fields or capabilities change or the review expires. A local shapefile
 review does not create a hosted item or authorize publication.
 
 ## Enterprise decision
@@ -31,8 +31,8 @@ Keep authenticated portals outside the public SDK session. A separate
 integration would need an administrator-managed HTTPS origin and portal ID,
 a distinct approval namespace, server-side secret storage and per-request
 authorization. Credentials must stay out of configuration exports, URLs,
-browser settings, logs and shared caches. Bound authorization by the earlier
-of grant and credential expiry. On revocation, expiry or an unavailable
+browser settings, logs and shared caches. End access as soon as either the grant
+or the credential expires. On revocation, expiry or an unavailable
 identity service, stop requests, discard restricted results and retain only
 the approved public equivalent. Do not retry against the public portal.
 
