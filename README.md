@@ -52,6 +52,65 @@ without instantiating an interactive view. On the published page use Enter
 or Space to open or close a view. Use arrow keys to pan and plus or minus
 to zoom. Check the original item when a layer is unavailable.
 
+## Reuse a map or scene in Media
+
+Install [Visualizations](https://www.drupal.org/project/visualizations) and
+create a Media type with the Visualization source. The Media form lists
+current ArcGIS approvals alongside other installed providers. Use the shared
+Visualization formatter for the interactive display. Review Media access and
+the site's existing moderation and translation workflow before publishing.
+
+For a static view, enable the optional **ArcGIS Media** module, enable the
+**ArcGIS text and source** view mode under the Media type's display settings and
+choose the formatter with the same name for its source field. The formatter
+shows the description and current approved source link without loading the
+SDK. When the catalog administrator removes approval, only the text remains.
+
+For CKEditor 5, use Drupal core's Media Library button and **Embed media**
+filter in the approved text format. Set the static view mode as the embed default, or allow it and at least one other
+mode so editors can choose it in the media dialog. Drupal controls media
+entity access and its selected view mode. If the static mode is selected,
+visitors also see the static version of the embedded Media. No custom
+CKEditor JavaScript or extra text format is installed.
+
+## Placement report and client data
+
+Open **Content → ArcGIS placement guide**. The guide links to the Visualizations
+placement report filtered to ArcGIS when Visualizations is enabled and the
+account may use its report. It covers current page layout overrides. Shared
+layout defaults, Media embeds, and references inside other components are not
+counted by that report. Grant **View the ArcGIS author guide** to authors who
+need it. The optional Tour is available on the guide when Tour is installed.
+
+Decoupled clients can request `GET /arcgis/items/{identifier}` after
+receiving **View approved ArcGIS item data**. The endpoint returns one
+currently approved item's ID, title, kind and source link, plus site viewer
+policy. It does not include draft Media, page or layer attributes, and does
+not fetch content from ArcGIS. Responses are invalidated when the catalog or
+site settings change. Unknown and withdrawn items return 404. Clients still
+need to provide the editorial text and data alternatives for their placement.
+
+## Inspect a staged shapefile dataset
+
+Import integrations can use `Drupal\arcgis\ShapefilePackage::inspect()` with
+an array of relative entry names mapped to immutable local staging files.
+Pass one dataset with the same basename and directory for the `.shp`, `.shx`,
+`.dbf` and `.prj` files. The inspector checks file sizes, index offsets,
+geometry record structure, finite coordinates, attribute record alignment and
+the named WKT projection. It supports standard shape types and dBASE III
+attribute tables without memo fields. The inspection limit is 128 MiB per
+component and 100,000 feature records. The count includes null shapes and
+rows marked deleted. An optional text `.cpg` sidecar is accepted here, though
+a package workflow can require the four core files only.
+
+The caller must extract and scan files in private staging before inspection,
+enforce archive limits and clean up afterward. Do not give this method paths
+chosen by visitors. It reports the declared CRS name and feature record count.
+It does not qualify the projection, geometry topology, field values, data
+rights or accessibility of the dataset. A dataset is independent of the
+approved hosted item catalog. Inspection makes no portal requests and never
+publishes files or changes the catalog.
+
 ## External services and scope
 
 The browser imports Esri's 5.1 SDK and theme from `https://js.arcgis.com`.
@@ -65,13 +124,16 @@ detects a conflicting SDK session.
 
 This release targets public ArcGIS Online items. Authenticated resources,
 Enterprise portals, dashboards, StoryMaps and custom applications are outside
-its scope. Media, CKEditor and decoupled renderers are separate future work.
+its scope. Media and CKEditor placement use Drupal core and the optional
+Visualizations integration. Decoupled clients can read approved metadata and
+build their own accessible presentation.
 Automated checks alone cannot establish accessibility of a map or dataset.
 
 - [Esri SDK documentation](https://developers.arcgis.com/javascript/latest/)
 - [Third-party SDK license](https://js.arcgis.com/5.1/LICENSE.txt)
 - [Issue queue](https://git.drupalcode.org/project/arcgis/-/work_items)
 - [Testing instructions](TESTING.md)
+- [Public item approval and portal boundaries](PUBLIC-ITEMS.md)
 
 ## Maintainers
 
@@ -81,3 +143,29 @@ Automated checks alone cannot establish accessibility of a map or dataset.
 Drupal module code is licensed under GPL-2.0-or-later. The external SDK is
 not redistributed. ArcGIS is a trademark of Esri. This independent project
 is not endorsed by Esri.
+
+## Optional Media policies
+
+When using ArcGIS Media, set view access on the source field to restrict
+both the embedded alternative and the link. Drupal enforces this field
+access before the summary formatter runs. Sites using Field Guard can
+apply their normal bundle and field policy. Check the rendered embed with
+an ordinary reader before and after changing that policy. The public
+catalog is independent. Withdrawing a public item removes its source link
+and interactive viewer while retaining the author's accessible description
+for readers who can still view the field.
+
+## Optional audit and connector features
+
+The base module works without a connector, MCP Sentinel or Audit Chain.
+Both features below are off by default. Leave them disabled on sites that
+have no approval for the corresponding integration.
+
+- Use [Audit Chain](modules/arcgis_audit_chain/README.md) to record catalog and display policy changes.
+  This operates within Drupal and works without MCP.
+- Use the [read-only MCP tool](modules/arcgis_mcp/README.md) to check an approved item’s display options.
+  Enable this only on approved sites with MCP Sentinel governance, a
+  verified identity, explicit read permissions and a connector mapping.
+
+Neither feature grants roles automatically. Review the requirements and
+privacy settings for each feature separately before enabling it.

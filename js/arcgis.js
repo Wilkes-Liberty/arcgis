@@ -12,21 +12,28 @@
 ((Drupal, once) => {
   const sdkBase = 'https://js.arcgis.com/5.1/';
   const cleanups = new WeakMap();
+  const selector = '[data-arcgis-id]';
   let components;
+  let ownedSdk;
 
   // Share one SDK import across all placements, including AJAX replacements.
-  async function loadSdk() {
+  async function loadSdk(isActive) {
     if (document.readyState !== 'complete') {
       await new Promise((resolve) => {
         window.addEventListener('load', resolve, { once: true });
       });
     }
+    // A visitor can close the view while the rest of the page is loading.
+    if (!isActive()) return;
+    // A theme failure can leave our own SDK loaded. Permit that retry
+    // without taking over a separate SDK session or prompting for sign-in.
+    if (
+      (window.$arcgis && window.$arcgis !== ownedSdk) ||
+      window.esriConfig?.request?.useIdentity
+    ) {
+      throw new Error('A separate ArcGIS session is active.');
+    }
     if (!components) {
-      // This viewer supports anonymous items only. Do not take over an
-      // existing SDK session or prompt visitors for layer credentials.
-      if (window.$arcgis || window.esriConfig?.request?.useIdentity) {
-        throw new Error('A separate ArcGIS session is active.');
-      }
       window.esriConfig = window.esriConfig || {};
       window.esriConfig.request = window.esriConfig.request || {};
       window.esriConfig.request.useIdentity = false;
@@ -41,9 +48,10 @@
       components = Promise.all([
         theme,
         // The core bootstrap registers import mappings for map components.
-        import(`${sdkBase}core.js`).then(
-          () => import(`${sdkBase}map-components/index.js`),
-        ),
+        import(`${sdkBase}core.js`).then(() => {
+          ownedSdk = window.$arcgis;
+          return import(`${sdkBase}map-components/index.js`);
+        }),
       ]).catch((error) => {
         style.remove();
         components = null;
@@ -104,7 +112,7 @@
       };
       timeout = window.setTimeout(unavailable, 60000);
       try {
-        await loadSdk();
+        await loadSdk(() => active === view);
         if (active !== view) {
           return;
         }
@@ -128,14 +136,15 @@
         }
         view.addEventListener(
           'arcgisViewReadyChange',
-          async () => {
-            if (active !== view || !view.view?.ready) {
-              return;
-            }
-            if (view.view.fatalError) {
+          async function onReady() {
+            if (active !== view) return;
+            if (view.view?.fatalError) {
               unavailable();
               return;
             }
+            // Ignore early notifications until the map or scene is usable.
+            if (!view.view?.ready) return;
+            view.removeEventListener('arcgisViewReadyChange', onReady);
             clearTimeout(timeout);
             // Let the page scroll while the pointer crosses an embedded map.
             view.view.navigation.mouseWheelZoomEnabled = false;
@@ -214,7 +223,6 @@
               }
             }
           },
-          { once: true },
         );
         viewport.append(view);
       } catch {
@@ -242,14 +250,20 @@
     });
   }
 
+  // Drupal can pass the figure itself when it attaches or unloads a fragment.
+  function placements(context) {
+    const descendants = context.querySelectorAll(selector);
+    return context.matches?.(selector) ? [context, ...descendants] : descendants;
+  }
+
   Drupal.behaviors.arcgisItem = {
     attach(context) {
-      once('arcgis-view', '[data-arcgis-id]', context).forEach(enhance);
+      once('arcgis-view', placements(context)).forEach(enhance);
     },
     detach(context, settings, trigger) {
       if (trigger === 'unload') {
         once
-          .remove('arcgis-view', '[data-arcgis-id]', context)
+          .remove('arcgis-view', placements(context))
           .forEach((figure) => {
             cleanups.get(figure)?.();
             cleanups.delete(figure);

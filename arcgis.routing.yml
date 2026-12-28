@@ -5,3 +5,20 @@ arcgis.settings:
     _title: 'ArcGIS'
   requirements:
     _permission: 'administer arcgis'
+
+arcgis.item_data:
+  path: '/arcgis/items/{identifier}'
+  defaults:
+    _controller: '\Drupal\arcgis\Controller\ItemData::get'
+  requirements:
+    _permission: 'view approved arcgis item data'
+    identifier: '[a-f0-9]{32}'
+  methods: [GET]
+
+arcgis.guide:
+  path: '/admin/content/arcgis/guide'
+  defaults:
+    _controller: '\Drupal\arcgis\Controller\EditorGuide::build'
+    _title: 'Place an ArcGIS map or scene'
+  requirements:
+    _permission: 'access arcgis author guide+administer arcgis'

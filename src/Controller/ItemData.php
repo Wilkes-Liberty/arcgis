@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\arcgis\Controller;
+
+use Drupal\arcgis\ApprovedItem;
+use Drupal\Core\Cache\CacheableJsonResponse;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Controller\ControllerBase;
+
+/**
+ * Supplies approved catalog metadata for decoupled clients.
+ */
+final class ItemData extends ControllerBase {
+
+  /**
+   * Returns one public item and its viewer policy.
+   */
+  public function get(string $identifier): CacheableJsonResponse {
+    $policy = $this->config('arcgis.settings');
+    $item = ApprovedItem::lookup($policy, $identifier);
+    $payload = $item ? [
+      'item' => $item,
+      'viewer' => [
+        'interactive' => (bool) $policy->get('interactive'),
+        'autoload' => (bool) $policy->get('autoload'),
+        'legend' => (bool) $policy->get('legend'),
+        'layers' => (bool) $policy->get('layers'),
+      ],
+    ] : ['message' => (string) $this->t('This ArcGIS item is unavailable.')];
+    $response = new CacheableJsonResponse($payload, $item ? 200 : 404);
+    $response->addCacheableDependency((new CacheableMetadata())
+      ->addCacheableDependency($policy)
+      ->addCacheContexts(['languages:language_interface', 'user.permissions']));
+    return $response;
+  }
+
+}
