@@ -11,6 +11,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Verifies scoped inserts on an independent site without MCP tools.
+ *
+ * @group arcgis
  */
 #[Group('arcgis')]
 #[RunTestsInSeparateProcesses]
