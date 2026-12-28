@@ -1,6 +1,6 @@
 # ArcGIS changes
 
-## 1.0.0-rc1
+## 1.0.0-rc1 (candidate)
 
 The catalog still defaults to public ArcGIS Online. Administrators can
 allowlist explicit HTTPS Enterprise portal roots. Unapproved hosts, tokens
@@ -14,23 +14,28 @@ Rebuild caches after updating. No new permissions are required. Sites
 upgrading from 1.0.0-alpha1, alpha2, alpha3 or beta1 should run database
 updates so the new portal and type defaults are stored. See issues
 [#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
-[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for live SDK,
-device and governed-connector checks that remain external.
+[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for the live SDK,
+physical devices and access checks with the
+[Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector)
+and [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel).
 
-## 1.0.0-beta1
+## 1.0.0-beta1 (candidate)
 
 Catalog and block pickers now show the full ArcGIS Online ID so a Web Map
 and a Web Scene that share a name stay distinct. The public catalog still
 accepts only maps and scenes. Extra fields, tokens and Enterprise origins
-are ignored. Feature layers remain refused; staged shapefile inspection
-does not publish a layer.
+are ignored. This version excludes feature layers. Inspecting a staged
+shapefile does not publish a layer.
 
-Press Escape to close an open view. Authoring Help and the placement guide
+Press Escape in the active viewer to close it and return focus
+to its button. Authoring Help and the placement guide
 cover loading consent, source credits and replacements. Rebuild caches
 after updating. No new permissions are required. See issues
 [#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
 [#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for the
-remaining live SDK, device and governed-connector checks.
+remaining checks on physical devices, with the live SDK and with the
+[Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector)
+under [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel) governance.
 
 ## 1.0.0-alpha3
 
