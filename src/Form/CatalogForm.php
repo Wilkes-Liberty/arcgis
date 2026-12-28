@@ -9,6 +9,7 @@ use Drupal\arcgis\LayerContract;
 use Drupal\arcgis\PortalBoundary;
 use Drupal\arcgis\SdkSource;
 use Drupal\arcgis\SupportedTypes;
+use Drupal\Core\Config\ConfigBase;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Form\ConfigFormBase;
@@ -64,6 +65,7 @@ final class CatalogForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $settings = $this->config('arcgis.settings');
     $policy = PortalBoundary::policyFrom($settings);
+    $catalog = $this->catalogItems($settings);
     $form['help'] = [
       '#markup' => $this->t('Verify each item and its layers while signed out. Check the publisher, terms and accessible alternatives. Place approved items using the ArcGIS block in Block layout or Layout Builder.'),
     ];
@@ -79,7 +81,7 @@ final class CatalogForm extends ConfigFormBase {
       ],
       '#empty' => $this->t('Add your first public item below.'),
     ];
-    foreach ($settings->get('catalog') as $id => $entry) {
+    foreach ($catalog as $id => $entry) {
       $approved = ApprovedItem::lookup($settings, (string) $id);
       $name = is_array($entry) && isset($entry['name']) ? (string) $entry['name'] : (string) $id;
       $kind = is_array($entry) && isset($entry['kind']) ? (string) $entry['kind'] : '';
@@ -108,7 +110,7 @@ final class CatalogForm extends ConfigFormBase {
     $form['add'] = [
       '#type' => 'details',
       '#title' => $this->t('Approve a public item'),
-      '#open' => !$settings->get('catalog'),
+      '#open' => $catalog === [],
       '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, remove its approval and add the same ID again. Credentials, tokens and unlisted portal addresses are refused.'),
     ];
     $form['add']['identifier'] = [
@@ -205,6 +207,11 @@ final class CatalogForm extends ConfigFormBase {
       '#description' => $this->t('Web Maps and Web Scenes are the default. Feature layers stay fail-closed until checked. Dashboards, StoryMaps and applications cannot be enabled.'),
       '#tree' => TRUE,
     ];
+    $kind_help = [
+      SupportedTypes::MAP => $this->t('Public 2D Web Maps. This type is enabled by default.'),
+      SupportedTypes::SCENE => $this->t('Public 3D Web Scenes. This type is enabled by default.'),
+      SupportedTypes::FEATURE_LAYER => $this->t('Query-only public layers. Stay fail-closed until checked and never load the interactive SDK.'),
+    ];
     foreach ([
       SupportedTypes::MAP => $this->t('Web Map'),
       SupportedTypes::SCENE => $this->t('Web Scene'),
@@ -213,6 +220,7 @@ final class CatalogForm extends ConfigFormBase {
       $form['boundary']['allowed_kinds'][$kind] = [
         '#type' => 'checkbox',
         '#title' => $title,
+        '#description' => $kind_help[$kind],
         '#return_value' => $kind,
         '#default_value' => in_array($kind, $policy['allowed_kinds'], TRUE) ? $kind : 0,
       ];
@@ -235,6 +243,7 @@ final class CatalogForm extends ConfigFormBase {
       'legend' => $this->t('Explain symbols and colors for layers that provide a legend.'),
       'layers' => $this->t('Show the available map layers so visitors can change which ones are visible.'),
     ];
+    $display = $this->displayDefaults();
     foreach ([
       'interactive' => $this->t('Enable interactive views'),
       'autoload' => $this->t('Load automatically unless a block specifies otherwise'),
@@ -245,7 +254,7 @@ final class CatalogForm extends ConfigFormBase {
         '#type' => 'checkbox',
         '#title' => $title,
         '#description' => $help[$key],
-        '#default_value' => $settings->get($key),
+        '#default_value' => $settings->get($key) ?? $display[$key],
       ];
     }
     return parent::buildForm($form, $form_state);
@@ -298,7 +307,7 @@ final class CatalogForm extends ConfigFormBase {
       if (!PortalBoundary::isAllowedPortal($portal, $portals['roots'])) {
         $form_state->setErrorByName('portal', $this->t('Choose ArcGIS Online or an allowlisted Enterprise portal root.'));
       }
-      if (isset($this->config('arcgis.settings')->get('catalog')[$id]) &&
+      if (isset($this->catalogItems($this->config('arcgis.settings'))[$id]) &&
         !$form_state->getValue(['items', $id, 'remove'])) {
         $form_state->setErrorByName('identifier', $this->t('This item is already approved.'));
       }
@@ -316,7 +325,7 @@ final class CatalogForm extends ConfigFormBase {
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $config = $this->config('arcgis.settings');
-    $catalog = $config->get('catalog');
+    $catalog = $this->catalogItems($config);
     foreach (array_keys($catalog) as $id) {
       if ($form_state->getValue(['items', $id, 'remove'])) {
         unset($catalog[$id]);
@@ -471,6 +480,35 @@ final class CatalogForm extends ConfigFormBase {
         $form_state->setErrorByName('layer][fields', $this->t('Enter comma-separated public field names that a signed-out visitor may see.'));
         break;
     }
+  }
+
+  /**
+   * Returns approved catalog rows, or an empty list when settings are missing.
+   *
+   * @param \Drupal\Core\Config\ConfigBase $settings
+   *   The ArcGIS settings object, which may have no stored values.
+   *
+   * @return array<string, mixed>
+   *   Catalog entries keyed by item ID.
+   */
+  private function catalogItems(ConfigBase $settings): array {
+    $catalog = $settings->get('catalog');
+    return is_array($catalog) ? $catalog : [];
+  }
+
+  /**
+   * Returns display defaults that match config/install/arcgis.settings.yml.
+   *
+   * @return array{interactive: bool, autoload: bool, legend: bool, layers: bool}
+   *   Site-wide viewer defaults used when arcgis.settings is missing.
+   */
+  private function displayDefaults(): array {
+    return [
+      'interactive' => TRUE,
+      'autoload' => FALSE,
+      'legend' => TRUE,
+      'layers' => TRUE,
+    ];
   }
 
   /**

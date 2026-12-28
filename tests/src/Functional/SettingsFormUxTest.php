@@ -40,11 +40,13 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $this->assertVisibleLabel('allowed_portals', 'Allowed Enterprise portal roots');
     $assert->elementTextContains('css', '#edit-allowed-kinds legend', 'Item types this site may approve');
     foreach ([
-      'map' => 'Web Map',
-      'scene' => 'Web Scene',
-      'feature_layer' => 'Feature layer (opt in)',
-    ] as $kind => $label) {
+      'map' => ['Web Map', 'Public 2D Web Maps'],
+      'scene' => ['Web Scene', 'Public 3D Web Scenes'],
+      'feature_layer' => ['Feature layer (opt in)', 'Stay fail-closed until checked'],
+    ] as $kind => [$label, $description]) {
       $this->assertVisibleLabel("allowed_kinds[$kind]", $label);
+      $kind_id = $assert->fieldExists("allowed_kinds[$kind]")->getAttribute('id');
+      $assert->elementTextContains('css', '#' . $kind_id . '--description', $description);
     }
 
     $assert->elementTextContains('css', '#edit-layer-capabilities legend', 'Allowed operations');
@@ -60,6 +62,37 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $sdk_id = $assert->fieldExists('sdk_base')->getAttribute('id');
     $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'Leave empty to load Esri 5.1 files from js.arcgis.com');
     $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'The folder must contain core.js');
+  }
+
+  /**
+   * Saving after a deleted config recreates install defaults.
+   */
+  public function testSettingsFormSaveAfterConfigDeleted(): void {
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis']));
+    $this->config('arcgis.settings')->delete();
+    $this->container->get('config.factory')->reset('arcgis.settings');
+    $this->assertFalse($this->container->get('config.storage')->exists('arcgis.settings'));
+
+    $this->drupalGet('admin/config/media/arcgis');
+    $assert = $this->assertSession();
+    $assert->statusCodeEquals(200);
+    $this->assertVisibleLabel('allowed_portals', 'Allowed Enterprise portal roots');
+    $this->assertTrue($assert->fieldExists('allowed_kinds[map]')->isChecked());
+    $this->assertTrue($assert->fieldExists('allowed_kinds[scene]')->isChecked());
+    $this->assertFalse($assert->fieldExists('allowed_kinds[feature_layer]')->isChecked());
+
+    $this->submitForm([], 'Save configuration');
+    $assert->statusCodeEquals(200);
+    $this->container->get('config.factory')->reset('arcgis.settings');
+    $saved = $this->config('arcgis.settings');
+    $this->assertSame([], $saved->get('allowed_portals'));
+    $this->assertSame(['map', 'scene'], $saved->get('allowed_kinds'));
+    $this->assertSame([], $saved->get('catalog'));
+    $this->assertTrue($saved->get('interactive'));
+    $this->assertFalse($saved->get('autoload'));
+    $this->assertTrue($saved->get('legend'));
+    $this->assertTrue($saved->get('layers'));
+    $this->assertSame('', $saved->get('sdk_base'));
   }
 
   /**
