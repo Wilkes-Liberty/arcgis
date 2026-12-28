@@ -28,7 +28,10 @@ Enable core Block for site regions or Layout Builder for page placements.
    A public item can reference restricted layers. Approval is an editorial
    decision. Drupal checks ID syntax without contacting the portal.
 3. Go to **Configuration → Media → ArcGIS**. Enter the 32-character item ID,
-   name and type, then save. The catalog starts empty.
+   name and type, then save. The catalog starts empty. If names are
+   similar, compare the full **Item ID** in the approved items table with
+   the portal URL before selecting **Remove approval**. Each checkbox
+   label includes the name and ID.
 4. Choose whether to enable the viewer, open it automatically and show the
    legend and layer list. By default the visitor initiates loading.
 5. Export the site configuration if approvals are managed through deployment.
@@ -75,8 +78,8 @@ CKEditor JavaScript or extra text format is installed.
 
 ## Placement report and client data
 
-Open **Content → ArcGIS placement guide**. The guide links to the Visualizations
-placement report filtered to ArcGIS when Visualizations is enabled and the
+Open **Content → ArcGIS placement guide**. The guide links to the [Visualizations](https://www.drupal.org/project/visualizations)
+placement report filtered to ArcGIS when [Visualizations](https://www.drupal.org/project/visualizations) is enabled and the
 account may use its report. It covers current page layout overrides. Shared
 layout defaults, Media embeds, and references inside other components are not
 counted by that report. Grant **View the ArcGIS author guide** to authors who
@@ -125,7 +128,7 @@ detects a conflicting SDK session.
 This release targets public ArcGIS Online items. Authenticated resources,
 Enterprise portals, dashboards, StoryMaps and custom applications are outside
 its scope. Media and CKEditor placement use Drupal core and the optional
-Visualizations integration. Decoupled clients can read approved metadata and
+[Visualizations](https://www.drupal.org/project/visualizations) integration. Decoupled clients can read approved metadata and
 build their own accessible presentation.
 Automated checks alone cannot establish accessibility of a map or dataset.
 
@@ -155,17 +158,17 @@ catalog is independent. Withdrawing a public item removes its source link
 and interactive viewer while retaining the author's accessible description
 for readers who can still view the field.
 
-## Optional audit and connector features
+## Optional audit logging and governed reads
 
-The base module works without a connector, MCP Sentinel or Audit Chain.
+The base module works without the [Drupal MCP Connector](https://www.npmjs.com/package/drupal-mcp-connector), [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel) or [Audit Chain](https://www.drupal.org/project/audit_chain).
 Both features below are off by default. Leave them disabled on sites that
 have no approval for the corresponding integration.
 
 - Use [Audit Chain](modules/arcgis_audit_chain/README.md) to record catalog and display policy changes.
   This operates within Drupal and works without MCP.
 - Use the [read-only MCP tool](modules/arcgis_mcp/README.md) to check an approved item’s display options.
-  Enable this only on approved sites with MCP Sentinel governance, a
-  verified identity, explicit read permissions and a connector mapping.
+  Enable this only on approved sites with [MCP Sentinel](https://www.drupal.org/project/mcp_sentinel) governance, a
+  verified identity, explicit read permissions and a site-specific tool mapping.
 
 Neither feature grants roles automatically. Review the requirements and
 privacy settings for each feature separately before enabling it.
