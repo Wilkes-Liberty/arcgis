@@ -73,6 +73,25 @@ final class AuditTest extends KernelTestBase {
     $this->assertSame([0, 0, 0, 1], array_column($metadata, 'removed'));
     $this->assertSame([[], ['autoload'], [], ['autoload']], array_column($metadata, 'policy'));
     $this->assertStringNotContainsString($key, json_encode($metadata, JSON_THROW_ON_ERROR));
+    $reordered = [
+      str_repeat('b', 32) => ['name' => 'other', 'kind' => 'scene'],
+      $key => ['name' => 'sensitive update', 'kind' => 'map'],
+    ];
+    $this->config('arcgis.settings')->set('catalog', $reordered)->save();
+    $afterReorder = (int) $this->container->get('database')
+      ->select('audit_chain_log', 'a')
+      ->condition('channel', 'arcgis')
+      ->countQuery()->execute()->fetchField();
+    $this->assertSame(count($rows) + 1, $afterReorder);
+    $sameValues = [
+      $key => ['name' => 'sensitive update', 'kind' => 'map'],
+      str_repeat('b', 32) => ['name' => 'other', 'kind' => 'scene'],
+    ];
+    $this->config('arcgis.settings')->set('catalog', $sameValues)->save();
+    $this->assertSame($afterReorder, (int) $this->container->get('database')
+      ->select('audit_chain_log', 'a')
+      ->condition('channel', 'arcgis')
+      ->countQuery()->execute()->fetchField());
     // Lose the mutex in the isolated fixture to simulate an append failure.
     $database = $this->container->get('database');
     $database->delete('audit_chain_mutex')->condition('id', 1)->execute();
@@ -81,7 +100,7 @@ final class AuditTest extends KernelTestBase {
     $database->insert('audit_chain_mutex')->fields(['id' => 1, 'locked' => 1])->execute();
     $this->assertTrue($this->container->get('module_installer')->uninstall(['arcgis_audit_chain']));
     $this->config('arcgis.settings')->set('catalog', $catalog)->save();
-    $this->assertSame(count($rows), (int) $this->container->get('database')
+    $this->assertSame($afterReorder, (int) $this->container->get('database')
       ->select('audit_chain_log', 'a')
       ->condition('channel', 'arcgis')
       ->countQuery()->execute()->fetchField());

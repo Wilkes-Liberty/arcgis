@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\arcgis\Controller;
 
 use Drupal\arcgis\ApprovedItem;
+use Drupal\arcgis\PortalBoundary;
 use Drupal\Core\Cache\CacheableJsonResponse;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Controller\ControllerBase;
@@ -29,6 +30,10 @@ final class ItemData extends ControllerBase {
         'layers' => (bool) $policy->get('layers'),
       ],
     ] : ['message' => (string) $this->t('This ArcGIS item is unavailable.')];
+    if (PortalBoundary::containsSecret($payload)) {
+      $item = NULL;
+      $payload = ['message' => (string) $this->t('This ArcGIS item is unavailable.')];
+    }
     $response = new CacheableJsonResponse($payload, $item ? 200 : 404);
     $response->addCacheableDependency((new CacheableMetadata())
       ->addCacheableDependency($policy)

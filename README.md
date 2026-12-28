@@ -55,12 +55,15 @@ name meaningful when several maps appear on one page.
 Choose the site default, automatic loading or loading on request. Disabling
 the viewer at site level overrides all three choices. For a 2D map, enter
 optional west, south, east and north bounds in decimal degrees. The extent
-must not cross the antimeridian. Scenes use the saved camera.
+must not cross the antimeridian. Scenes use the saved camera. The item
+picker shows the full ArcGIS Online ID so two items with the same name stay
+distinct.
 
 Save and check the public page. The layout editor keeps the text and link
 without loading an interactive view. On the published page, use Enter
-or Space to open or close a view. Use arrow keys to pan and plus or minus
-to zoom. Check the original item when a layer is unavailable.
+or Space to open or close a view. Press Escape to close an open view. Use
+arrow keys to pan and plus or minus to zoom. Check the original item when a
+layer is unavailable.
 
 ## Reuse a map or scene in Media
 
@@ -133,8 +136,11 @@ disables SDK credential prompts and falls back to the item link when it
 detects a conflicting SDK session.
 
 This release targets public ArcGIS Online items. Authenticated resources,
-Enterprise portals, dashboards, StoryMaps and custom applications are outside
-its scope. Media and CKEditor placement use Drupal core and the optional
+Enterprise portals, dashboards, StoryMaps, feature layers and custom
+applications stay outside its scope. The public catalog stores only a name
+and kind. Credentials, tokens and portal URLs are refused. Staged shapefile
+inspection is local and does not publish a layer. Media and CKEditor
+placement use Drupal core and the optional
 [Visualizations](https://www.drupal.org/project/visualizations) integration. Decoupled clients can read approved metadata and
 build their own accessible presentation.
 Automated checks alone cannot establish accessibility of a map or dataset.

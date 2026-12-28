@@ -95,6 +95,17 @@ final class GovernedReadTest extends KernelTestBase {
     $this->assertFalse($result['_mcp_sentinel_untrusted_read']['instructions']);
     $this->assertStringNotContainsString('sensitive', json_encode($result, JSON_THROW_ON_ERROR));
     $this->assertSame('scene', $result['kind']);
+    $this->assertArrayNotHasKey('name', $result);
+    $this->assertArrayNotHasKey('source', $result);
+    $mapId = str_repeat('a', 32);
+    $this->config('arcgis.settings')->set('catalog', [
+      $inputs['item_id'] => ['name' => 'sensitive', 'kind' => 'scene'],
+      $mapId => ['name' => 'sensitive map', 'kind' => 'map'],
+    ])->save();
+    $map = $this->tool(['item_id' => $mapId]);
+    $map->execute();
+    $this->assertTrue($map->getResultStatus());
+    $this->assertSame('map', $map->getResult()->getContextValues()['kind']);
     $this->config('arcgis.settings')->set('catalog', [])->save();
     $this->assertFalse($this->tool($inputs)->execute()->getResultStatus());
     $role->revokePermission('use arcgis mcp')->save();

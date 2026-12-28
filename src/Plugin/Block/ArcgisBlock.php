@@ -3,6 +3,7 @@
 namespace Drupal\arcgis\Plugin\Block;
 
 use Drupal\arcgis\ApprovedItem;
+use Drupal\arcgis\PortalBoundary;
 use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
@@ -53,23 +54,24 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
   /**
    * {@inheritdoc}
    */
+  public function getCacheContexts(): array {
+    return Cache::mergeContexts(parent::getCacheContexts(), [
+      'languages:language_interface',
+    ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function blockForm($form, FormStateInterface $form_state): array {
     $config = $this->settings->get('arcgis.settings');
-    $options = [];
-    foreach (array_keys($config->get('catalog') ?? []) as $key) {
-      $entry = ApprovedItem::lookup($config, (string) $key);
-      if (!$entry) {
-        continue;
-      }
-      $options[$key] = $entry['name'] . ' (' . substr($key, -6) . ')';
-    }
-    natcasesort($options);
+    $options = ApprovedItem::choices($config);
     $form['portal_id'] = [
       '#type' => 'select',
       '#title' => $this->t('Approved item'),
       '#options' => $options,
       '#required' => TRUE,
-      '#description' => $options ? $this->t('The last six characters identify the item in ArcGIS Online.') : $this->t('Ask an administrator to approve an item under Configuration → Media → ArcGIS first.'),
+      '#description' => $options ? $this->t('The full item ID distinguishes maps and scenes that share a name.') : $this->t('Ask an administrator to approve an item under Configuration → Media → ArcGIS first.'),
     ];
     $form['alternative'] = [
       '#type' => 'textarea',
@@ -103,8 +105,8 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
    * {@inheritdoc}
    */
   public function blockValidate($form, FormStateInterface $form_state): void {
-    $text = trim($form_state->getValue('alternative'));
-    if ($text === '' || strip_tags($text) !== $text) {
+    $text = trim((string) $form_state->getValue('alternative'));
+    if ($text === '' || strip_tags($text) !== $text || PortalBoundary::looksLikeSecret($text)) {
       $form_state->setErrorByName('alternative', $this->t('Enter a plain text alternative.'));
     }
     $bounds = trim($form_state->getValue('bounds'));
@@ -145,7 +147,7 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
     if ($policy->get('interactive') && !$this->inPreview) {
       $mode = $this->configuration['loading'];
       $build['#attributes'] = [
-        'data-arcgis-id' => $id,
+        'data-arcgis-id' => $entry['id'],
         'data-arcgis-kind' => $entry['kind'],
         'data-arcgis-name' => $build['#name'],
         'data-arcgis-bounds' => $this->configuration['bounds'],

@@ -20,15 +20,27 @@ final class EditorGuide extends ControllerBase {
     $steps = [
       'choose' => [
         $this->t('Choose an approved source'),
-        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. If a map is missing, ask the catalog administrator to check its sharing and layer access.'),
+        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. Compare the full item ID when two items share a name. If a map is missing, ask the catalog administrator to check its sharing and layer access.'),
       ],
       'describe' => [
         $this->t('Describe the information in the map'),
         $this->t('Name the geographic area and explain the pattern in plain text. Explain essential symbols instead of relying on color alone. Add an accessible table or download with the same locations and values.'),
       ],
+      'consent' => [
+        $this->t('Choose when the view loads'),
+        $this->t('On request waits until a visitor opens the view before contacting ArcGIS. Automatic loading starts that connection when the page opens. The site administrator can disable interactive views for every placement.'),
+      ],
+      'credit' => [
+        $this->t('Keep the source and credits visible'),
+        $this->t('Leave the ArcGIS Online source link in place. The interactive view adds provider credits after it loads. When the SDK is blocked, visitors still have the description and the original item link.'),
+      ],
+      'replace' => [
+        $this->t('Review a replacement before publishing'),
+        $this->t('Withdrawing approval keeps the description and removes the source link and viewer. To change the item, place the new approval and check the page as a visitor before removing the previous one.'),
+      ],
       'verify' => [
         $this->t('Check the saved page as a visitor'),
-        $this->t('At a narrow width, use Tab to reach the view controls and Enter or Space to show or hide the map. Check the description and data link with the interactive view unavailable. Check that every required layer is visible while signed out.'),
+        $this->t('At a narrow width, use Tab to reach the view controls and Enter or Space to show or hide the map. Press Escape to close an open view. Check the description and data link with the interactive view unavailable. Check that every required layer is visible while signed out.'),
       ],
     ];
     $build = [];

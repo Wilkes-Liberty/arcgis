@@ -18,3 +18,25 @@
   width: 100%;
   height: clamp(21rem, 60vh, 44rem);
 }
+
+.arcgis-item figcaption,
+.arcgis-item .arcgis-item__toggle,
+.arcgis-item [role="status"] {
+  max-width: 100%;
+}
+
+@media (max-width: 20rem) {
+  .arcgis-item__viewport > :is(arcgis-map, arcgis-scene) {
+    height: 16rem;
+  }
+
+  .arcgis-item .arcgis-item__toggle {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcgis-item__viewport > :is(arcgis-map, arcgis-scene) {
+    --calcite-duration-factor: 0;
+  }
+}

@@ -25,10 +25,31 @@ tips:
     weight: 2
     selector: '#arcgis-guide-describe'
     body: 'Describe the geographic pattern and link to a table or download with the same data.'
+  consent:
+    id: consent
+    plugin: text
+    label: 'Choose when the view loads'
+    weight: 3
+    selector: '#arcgis-guide-consent'
+    body: 'On request waits for the visitor. Automatic loading contacts ArcGIS when the page opens.'
+  credit:
+    id: credit
+    plugin: text
+    label: 'Keep source credits visible'
+    weight: 4
+    selector: '#arcgis-guide-credit'
+    body: 'Leave the source link in place so visitors can open the original item when the viewer is unavailable.'
+  replace:
+    id: replace
+    plugin: text
+    label: 'Review replacements'
+    weight: 5
+    selector: '#arcgis-guide-replace'
+    body: 'Place the new approval and check the page as a visitor before withdrawing the previous item.'
   verify:
     id: verify
     plugin: text
     label: 'Test the finished page'
-    weight: 3
+    weight: 6
     selector: '#arcgis-guide-verify'
     body: 'Check that visitors can operate the controls and use the equivalent information when the viewer is unavailable.'

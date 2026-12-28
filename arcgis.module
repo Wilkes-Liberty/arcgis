@@ -5,6 +5,8 @@
  * Theme hooks for public ArcGIS content.
  */
 
+use Drupal\arcgis\ApprovedItem;
+
 /**
  * Implements hook_theme().
  */
@@ -19,4 +21,30 @@ function arcgis_theme(): array {
       ],
     ],
   ];
+}
+
+/**
+ * Implements hook_visualizations_info_alter().
+ *
+ * The optional Visualizations module registers approved ArcGIS items. Replace
+ * truncated ID suffixes with the full identifier so same-name maps and scenes
+ * stay distinct, and drop rows the public catalog no longer accepts.
+ */
+function arcgis_visualizations_info_alter(array &$providers): void {
+  $items = $providers['arcgis_item']['items'] ?? NULL;
+  if (!is_array($items)) {
+    return;
+  }
+  $config = \Drupal::config('arcgis.settings');
+  foreach (array_keys($items) as $id) {
+    $entry = ApprovedItem::lookup($config, (string) $id);
+    if (!$entry) {
+      unset($providers['arcgis_item']['items'][$id]);
+      continue;
+    }
+    $providers['arcgis_item']['items'][$id]['label'] = $entry['name'] . ' (' . $entry['id'] . ')';
+    $providers['arcgis_item']['items'][$id]['configuration'] = [
+      'portal_id' => $entry['id'],
+    ];
+  }
 }

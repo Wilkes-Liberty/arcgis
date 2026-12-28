@@ -24,6 +24,8 @@ approval per service and layer, explicit field and geometry limits, bounded
 queries and a public equivalent. Recheck the service when its schema changes.
 Withdraw approval if the public fields or capabilities change or the review expires. A local shapefile
 review does not create a hosted item or authorize publication.
+`LayerContract::evaluate()` records that refusal, keeps attribution as
+plain text and points authors at an approved map or scene.
 
 ## Enterprise decision
 
@@ -40,4 +42,7 @@ Before approving an integration, exercise two accounts with different
 grants, a repeated identifier across portals, a warm cache after revocation,
 expired credentials and an unavailable identity provider. Confirm the
 second account cannot retrieve the first account's results. The current
-module does not contact Enterprise or manage credentials.
+module does not contact Enterprise or manage credentials. `PortalBoundary`
+enforces that split in lookup, JSON responses and configuration writes.
+A public payload contains only the item ID, name, kind, source link and
+viewer flags. Extra keys void the approval.

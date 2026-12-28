@@ -1,5 +1,20 @@
 # ArcGIS changes
 
+## 1.0.0-beta1
+
+Catalog and block pickers now show the full ArcGIS Online ID so a Web Map
+and a Web Scene that share a name stay distinct. The public catalog still
+accepts only maps and scenes. Extra fields, tokens and Enterprise origins
+are ignored. Feature layers remain refused; staged shapefile inspection
+does not publish a layer.
+
+Press Escape to close an open view. Authoring Help and the placement guide
+cover loading consent, source credits and replacements. Rebuild caches
+after updating. No new permissions are required. See issues
+[#1](https://git.drupalcode.org/project/arcgis/-/work_items/1) through
+[#9](https://git.drupalcode.org/project/arcgis/-/work_items/9) for the
+remaining live SDK, device and governed-connector checks.
+
 ## 1.0.0-alpha3
 
 The approved items table now shows the full ArcGIS Online ID for each

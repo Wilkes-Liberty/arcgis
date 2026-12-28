@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\arcgis;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigBase;
 
 /**
@@ -18,23 +19,46 @@ final class ApprovedItem {
    *   The approved item data, or NULL when no approval applies.
    */
   public static function lookup(ConfigBase $policy, string $id): ?array {
-    if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+    if (!PortalBoundary::isPublicItemId($id)) {
       return NULL;
     }
     $entry = $policy->get('catalog')[$id] ?? NULL;
     // Never reinterpret a portal-specific record as a public item.
-    if (!is_array($entry) || array_diff_key($entry, ['name' => TRUE, 'kind' => TRUE])
-      || !in_array($entry['kind'] ?? NULL, ['map', 'scene'], TRUE)
-      || !is_string($entry['name'] ?? NULL) || trim($entry['name']) === ''
-    ) {
+    if (!is_array($entry)) {
+      return NULL;
+    }
+    $fields = PortalBoundary::publicCatalogFields($entry);
+    if ($fields === NULL) {
+      return NULL;
+    }
+    $source = PortalBoundary::sourceUrl($id);
+    if ($source === NULL) {
       return NULL;
     }
     return [
       'id' => $id,
-      'name' => $entry['name'],
-      'kind' => $entry['kind'],
-      'source' => 'https://www.arcgis.com/home/item.html?id=' . $id,
+      'name' => $fields['name'],
+      'kind' => $fields['kind'],
+      'source' => $source,
     ];
+  }
+
+  /**
+   * Lists currently approved items for editors, using the full item ID.
+   *
+   * @return array<string, string>
+   *   Item IDs mapped to "Name (full-id)" labels.
+   */
+  public static function choices(ConfigBase $policy): array {
+    $options = [];
+    foreach (array_keys($policy->get('catalog') ?? []) as $id) {
+      $entry = self::lookup($policy, (string) $id);
+      if ($entry) {
+        $options[$entry['id']] = $entry['name'] . ' (' . $entry['id'] . ')';
+      }
+    }
+    natcasesort($options);
+    return $options;
   }
 
   /**
@@ -53,7 +77,9 @@ final class ApprovedItem {
   public static function description(ConfigBase $policy, ?array $entry, string $alternative): array {
     $cache = [
       'tags' => $policy->getCacheTags(),
-      'contexts' => $policy->getCacheContexts(),
+      'contexts' => Cache::mergeContexts($policy->getCacheContexts(), [
+        'languages:language_interface',
+      ]),
       'max-age' => $policy->getCacheMaxAge(),
     ];
     if (!$entry) {
