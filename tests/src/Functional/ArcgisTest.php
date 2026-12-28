@@ -235,6 +235,60 @@ final class ArcgisTest extends BrowserTestBase {
   }
 
   /**
+   * Serves module help and the content-section guide tab for permitted users.
+   */
+  public function testModuleHelpAndContentTask(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalPlaceBlock('local_tasks_block');
+    $assert = $this->assertSession();
+
+    $this->drupalGet('admin/help/arcgis');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('admin/content');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('admin/content/arcgis/guide');
+    $assert->statusCodeEquals(403);
+
+    $this->drupalLogin($this->drupalCreateUser([
+      'access arcgis author guide',
+      'access help pages',
+      'access content overview',
+    ]));
+    $this->drupalGet('admin/help/arcgis');
+    $assert->statusCodeEquals(200);
+    $assert->pageTextContains('Place approved public ArcGIS Online maps and scenes');
+    $assert->linkExists('Adding an interactive map or scene');
+    $assert->linkByHrefExists('/admin/help/topic/arcgis.setup');
+    $this->clickLink('Adding an interactive map or scene');
+    $assert->statusCodeEquals(200);
+    $assert->pageTextContains('Two items can have the same name');
+
+    $this->drupalGet('admin/content');
+    $assert->statusCodeEquals(200);
+    $assert->linkExists('ArcGIS');
+    $assert->linkByHrefExists('/admin/content/arcgis/guide');
+    $this->clickLink('ArcGIS');
+    $assert->statusCodeEquals(200);
+    $assert->addressEquals('admin/content/arcgis/guide');
+    $assert->pageTextContains('Choose when the view loads');
+
+    $this->drupalLogin($this->drupalCreateUser(['access content overview']));
+    $this->drupalGet('admin/content');
+    $assert->statusCodeEquals(200);
+    $assert->linkByHrefNotExists('/admin/content/arcgis/guide');
+    $this->drupalGet('admin/content/arcgis/guide');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('admin/help/arcgis');
+    $assert->statusCodeEquals(403);
+
+    $this->drupalLogout();
+    $this->drupalGet('admin/help/arcgis');
+    $assert->statusCodeEquals(403);
+    $this->drupalGet('admin/content/arcgis/guide');
+    $assert->statusCodeEquals(403);
+  }
+
+  /**
    * Refuses unapproved portals and tokens, then isolates a removed allowlist.
    */
   public function testPortalAllowlistAndFeatureLayerOptIn(): void {
