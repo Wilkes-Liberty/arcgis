@@ -80,14 +80,7 @@
     let active;
     let timeout;
 
-    // A control inside the viewer may already have handled Escape.
-    function onEscape(event) {
-      if (event.key === 'Escape' && !event.defaultPrevented && active) {
-        event.preventDefault();
-        collapse();
-        button.focus();
-      }
-    }
+    let onEscape;
 
     function collapse() {
       clearTimeout(timeout);
@@ -101,6 +94,15 @@
         : Drupal.t('Show map');
       button.setAttribute('aria-expanded', 'false');
     }
+
+    // A control inside the viewer may already have handled Escape.
+    onEscape = (event) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && active) {
+        event.preventDefault();
+        collapse();
+        button.focus();
+      }
+    };
 
     async function expand() {
       const view = document.createElement(
