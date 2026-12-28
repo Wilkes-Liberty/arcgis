@@ -3,3 +3,9 @@ arcgis.settings:
   description: 'Approve public maps and scenes and choose how viewers load.'
   parent: system.admin_config_media
   route_name: arcgis.settings
+
+arcgis.guide:
+  title: ArcGIS placement guide
+  description: 'Choose, describe and verify a map or scene.'
+  parent: system.admin_content
+  route_name: arcgis.guide

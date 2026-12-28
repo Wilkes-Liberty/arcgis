@@ -6,14 +6,27 @@ that installation. From the Composer root, adapt the module path as needed.
 
 ```sh
 module=web/modules/contrib/arcgis
-vendor/bin/phpunit -c web/core/phpunit.xml.dist "$module/tests/src/Functional"
+vendor/bin/phpunit -c web/core/phpunit.xml.dist "$module/tests/src"
 vendor/bin/phpcs --standard=Drupal,DrupalPractice --extensions=php,module,yml "$module"
 vendor/bin/phpstan analyse -c "$module/phpstan.neon.dist"
 ```
 
 The functional tests exercise the real catalog and block forms, invalid input,
 authorization, revocation, loading policy, and a Layout Builder page override.
-They make no requests to Esri.
+They make no requests to Esri. The staged dataset tests construct small
+synthetic SHP, SHX, DBF and WKT files and exercise matching components, record
+bounds, finite coordinates, attribute alignment and projection reporting.
+They require no Esri credentials, data downloads, or live portal. Run the
+ArcGIS kernel tests with Visualizations available to check reusable Media,
+the core embed filter, access, revocation and client metadata. The standalone
+guide and data tests run with only Drupal core and ArcGIS enabled.
+
+The viewer lifecycle test uses Node's built-in test runner. It verifies
+reattaching and unloading a figure when Drupal passes the figure itself.
+
+```sh
+node --test tests/viewer-lifecycle.test.cjs
+```
 
 ## Browser acceptance
 

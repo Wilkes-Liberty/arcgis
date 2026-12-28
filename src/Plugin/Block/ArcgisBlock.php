@@ -2,6 +2,7 @@
 
 namespace Drupal\arcgis\Plugin\Block;
 
+use Drupal\arcgis\ApprovedItem;
 use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
@@ -55,7 +56,11 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
   public function blockForm($form, FormStateInterface $form_state): array {
     $config = $this->settings->get('arcgis.settings');
     $options = [];
-    foreach ($config->get('catalog') as $key => $entry) {
+    foreach (array_keys($config->get('catalog') ?? []) as $key) {
+      $entry = ApprovedItem::lookup($config, (string) $key);
+      if (!$entry) {
+        continue;
+      }
       $options[$key] = $entry['name'] . ' (' . substr($key, -6) . ')';
     }
     natcasesort($options);
@@ -130,25 +135,19 @@ class ArcgisBlock extends BlockBase implements ContainerFactoryPluginInterface {
   public function build(): array {
     $policy = $this->settings->get('arcgis.settings');
     $id = $this->configuration['portal_id'];
-    $entry = $policy->get('catalog')[$id] ?? NULL;
-    $description = $this->configuration['alternative'];
-    // Removing approval must invalidate both cached output and external links.
-    if (!$entry || !preg_match('/^[0-9a-f]{32}$/D', $id) || !in_array($entry['kind'], ['map', 'scene'], TRUE)) {
-      return ['#plain_text' => $description, '#cache' => ['tags' => $this->getCacheTags()]];
+    $entry = ApprovedItem::lookup($policy, $id);
+    $build = ApprovedItem::description($policy, $entry, $this->configuration['alternative']);
+    $build['#cache']['tags'] = Cache::mergeTags($build['#cache']['tags'], $this->getCacheTags());
+    // No viewer or external link survives a withdrawn approval.
+    if (!$entry) {
+      return $build;
     }
-    $build = [
-      '#theme' => 'arcgis_item',
-      '#name' => $entry['name'],
-      '#alternative' => $description,
-      '#source' => 'https://www.arcgis.com/home/item.html?id=' . $id,
-      '#cache' => ['tags' => $this->getCacheTags()],
-    ];
     if ($policy->get('interactive') && !$this->inPreview) {
       $mode = $this->configuration['loading'];
       $build['#attributes'] = [
         'data-arcgis-id' => $id,
         'data-arcgis-kind' => $entry['kind'],
-        'data-arcgis-name' => $entry['name'],
+        'data-arcgis-name' => $build['#name'],
         'data-arcgis-bounds' => $this->configuration['bounds'],
         'data-arcgis-auto' => (int) ($mode === 'immediate' || ($mode === 'inherit' && $policy->get('autoload'))),
         'data-arcgis-legend' => (int) $policy->get('legend'),

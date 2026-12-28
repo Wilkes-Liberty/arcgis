@@ -1,0 +1,34 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - arcgis
+    - tour
+id: arcgis-author
+label: 'Place and verify an ArcGIS view'
+module: arcgis
+routes:
+  -
+    route_name: arcgis.guide
+tips:
+  choose:
+    id: choose
+    plugin: text
+    label: 'Choose a source'
+    weight: 1
+    selector: '#arcgis-guide-choose'
+    body: 'Choose a Web Map or Web Scene that your catalog administrator approved.'
+  describe:
+    id: describe
+    plugin: text
+    label: 'Write an accessible alternative'
+    weight: 2
+    selector: '#arcgis-guide-describe'
+    body: 'Describe the geographic pattern and link to a table or download with the same data.'
+  verify:
+    id: verify
+    plugin: text
+    label: 'Test the finished page'
+    weight: 3
+    selector: '#arcgis-guide-verify'
+    body: 'Check that visitors can operate the controls and use the equivalent information when the viewer is unavailable.'

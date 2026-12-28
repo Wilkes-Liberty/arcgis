@@ -1,0 +1,10 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - arcgis_media
+    - media
+id: media.arcgis_summary
+label: 'ArcGIS text and source'
+targetEntityType: media
+cache: true

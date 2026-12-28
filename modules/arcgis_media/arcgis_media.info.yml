@@ -1,0 +1,8 @@
+name: ArcGIS Media
+type: module
+description: 'Display a static ArcGIS description and source link for reusable Visualizations Media.'
+package: Geospatial
+core_version_requirement: ^10.3 || ^11
+dependencies:
+  - arcgis:arcgis
+  - visualizations:visualizations

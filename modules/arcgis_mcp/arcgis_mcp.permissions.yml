@@ -1,0 +1,4 @@
+use arcgis mcp:
+  title: 'Use ArcGIS MCP read tools'
+  description: 'Check a public map or scene against the local approved catalog without contacting the portal.'
+  restrict access: true

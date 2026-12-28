@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\arcgis\Controller;
+
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Url;
+
+/**
+ * Guides authors through placement and verification.
+ */
+final class EditorGuide extends ControllerBase {
+
+  /**
+   * Builds a checklist that works with just the ArcGIS module enabled.
+   */
+  public function build(): array {
+    $steps = [
+      'choose' => [
+        $this->t('Choose an approved source'),
+        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. If a map is missing, ask the catalog administrator to check its sharing and layer access.'),
+      ],
+      'describe' => [
+        $this->t('Describe the information in the map'),
+        $this->t('Name the geographic area and explain the pattern in plain text. Explain essential symbols instead of relying on color alone. Add an accessible table or download with the same locations and values.'),
+      ],
+      'verify' => [
+        $this->t('Check the saved page as a visitor'),
+        $this->t('At a narrow width, use Tab to reach the view controls and Enter or Space to show or hide the map. Check the description and data link with the interactive view unavailable. Check that every required layer is visible while signed out.'),
+      ],
+    ];
+    $build = [];
+    foreach ($steps as $key => [$title, $description]) {
+      $build[$key] = [
+        '#type' => 'details',
+        '#title' => $title,
+        '#open' => TRUE,
+        '#attributes' => ['id' => 'arcgis-guide-' . $key],
+        'description' => ['#plain_text' => $description],
+      ];
+    }
+
+    $links = ['arcgis.settings' => [$this->t('ArcGIS settings'), []]];
+    if ($this->moduleHandler()->moduleExists('visualizations')) {
+      $links['visualizations.placements'] = [
+        $this->t('Find ArcGIS placements'),
+        ['query' => ['type' => 'arcgis_item']],
+      ];
+    }
+
+    $metadata = (new CacheableMetadata())->addCacheTags(['config:core.extension']);
+    foreach ($links as $route => [$title, $options]) {
+      $url = Url::fromRoute($route, [], $options);
+      $access = $url->access(NULL, TRUE);
+      $metadata->addCacheableDependency($access);
+      if ($access->isAllowed()) {
+        $build['related']['#items'][] = ['#type' => 'link', '#title' => $title, '#url' => $url];
+      }
+    }
+    if (isset($build['related'])) {
+      $build['related']['#theme'] = 'item_list';
+    }
+    $metadata->applyTo($build);
+    return $build;
+  }
+
+}

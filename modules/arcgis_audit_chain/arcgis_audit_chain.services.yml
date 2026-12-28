@@ -1,0 +1,6 @@
+services:
+  arcgis_audit_chain.catalog_changes:
+    class: Drupal\arcgis_audit_chain\EventSubscriber\CatalogChanges
+    arguments: ['@audit_chain.logger', '@logger.factory']
+    tags:
+      - { name: event_subscriber }

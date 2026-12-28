@@ -8,6 +8,10 @@
         {"name": "Jeremy Michael Cerda", "homepage": "https://www.drupal.org/u/jmcerda"},
         {"name": "Wilkes & Liberty, LLC", "homepage": "https://wilkesliberty.com"}
     ],
+    "suggest": {
+        "drupal/visualizations": "Use the optional ArcGIS Media display and placement reports.",
+        "drupal/field_guard": "Restrict access to the Media source field on compatible sites."
+    },
     "require": {
         "drupal/core": "^10.3 || ^11"
     }

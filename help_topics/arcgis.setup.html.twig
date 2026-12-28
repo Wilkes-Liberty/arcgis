@@ -2,6 +2,7 @@
 label: 'Adding an interactive map or scene'
 top_level: true
 ---
+{% set guide %}{% trans %}ArcGIS placement guide{% endtrans %}{% endset %}
 {% set destination %}{% trans %}ArcGIS settings{% endtrans %}{% endset %}
 <p>{% trans %}Open each step as you work. Use the link below the steps to check your setup if you have access.{% endtrans %}</p>
 <details open>
@@ -21,3 +22,4 @@ top_level: true
   <p>{% trans %}Save and view the page as a visitor. Try the source link, the show and hide controls and keyboard navigation. If a layer is missing, check its sharing settings before publishing.{% endtrans %}</p>
 </details>
 <p>{{ help_route_link(destination, 'arcgis.settings') }}</p>
+<p>{{ help_route_link(guide, 'arcgis.guide') }}</p>

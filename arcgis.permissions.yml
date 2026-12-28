@@ -2,3 +2,11 @@ administer arcgis:
   title: 'Manage ArcGIS items and viewer settings'
   description: 'Approve external content and control when visitor browsers contact ArcGIS.'
   restrict access: true
+
+view approved arcgis item data:
+  title: 'View approved ArcGIS item data'
+  description: 'Read approved sources and viewer preferences through the ArcGIS JSON route.'
+
+access arcgis author guide:
+  title: 'View the ArcGIS author guide'
+  description: 'Read the map and scene placement and accessibility checklist.'
