@@ -14,13 +14,25 @@ use Drupal\Core\Url;
 final class EditorGuide extends ControllerBase {
 
   /**
+   * Page title so catalog terms stay independently translatable.
+   */
+  public function title() {
+    return $this->t('Place an @block', [
+      '@block' => $this->t('ArcGIS map or scene'),
+    ]);
+  }
+
+  /**
    * Builds a checklist that works with just the ArcGIS module enabled.
    */
   public function build(): array {
     $steps = [
       'choose' => [
         $this->t('Choose an approved source'),
-        $this->t('Find an approved Web Map or Web Scene in Block layout, Layout Builder, or the visualization library if it is installed. Compare the full item ID when two items share a name. Feature layers and Enterprise items, when allowed, keep the description and source link without loading the public SDK. If a map is missing, ask the catalog administrator to check its sharing, portal allowlist and layer access.'),
+        $this->t('Find an approved Web Map or @scene in Block layout, Layout Builder, or the visualization library if it is installed. Compare the full item ID when two items share a name. @layers and Enterprise items, when allowed, keep the description and source link without loading the public SDK. If a map is missing, ask the catalog administrator to check its sharing, portal allowlist and layer access.', [
+          '@scene' => $this->t('Web Scene'),
+          '@layers' => $this->t('Feature layers'),
+        ]),
       ],
       'describe' => [
         $this->t('Describe the information in the map'),
@@ -32,7 +44,9 @@ final class EditorGuide extends ControllerBase {
       ],
       'credit' => [
         $this->t('Keep the source and credits visible'),
-        $this->t('Leave the ArcGIS Online source link in place. The interactive view adds provider credits after it loads. When the SDK is blocked or a site-hosted copy is missing, visitors still have the description and the original item link.'),
+        $this->t('Leave the @catalog source link in place. The interactive view adds provider credits after it loads. When the SDK is blocked or a site-hosted copy is missing, visitors still have the description and the original item link.', [
+          '@catalog' => $this->t('ArcGIS Online'),
+        ]),
       ],
       'replace' => [
         $this->t('Review a replacement before publishing'),

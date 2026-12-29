@@ -15,7 +15,9 @@ use Drupal\Core\Url;
 function arcgis_help($route_name, RouteMatchInterface $route_match): ?string {
   switch ($route_name) {
     case 'help.page.arcgis':
-      $output = '<p>' . t('Place approved public ArcGIS Online maps and scenes in blocks. A site administrator approves items, then editors describe them for visitors.') . '</p>';
+      $output = '<p>' . t('Place approved public @catalog maps and scenes in blocks. A site administrator approves items, then editors describe them for visitors.', [
+        '@catalog' => t('ArcGIS Online'),
+      ]) . '</p>';
       $routes = \Drupal::service('router.route_provider')->getRoutesByNames(['help.help_topic']);
       if ($routes) {
         $output .= '<p>' . t('Follow <a href=":url">Adding an interactive map or scene</a> for approval, placement and verification.', [
