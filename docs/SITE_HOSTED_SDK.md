@@ -66,7 +66,7 @@ The Drupal project remains GPL-2.0-or-later. The SDK is a separate Esri
 product. This repository does not include SDK files.
 
 When **Site-hosted Maps SDK** is empty, the viewer keeps the current CDN
-behavior (`https://js.arcgis.com/5.1/`). When it is set, library definitions
+behavior (`https://js.arcgis.com/5.1.27/`). When it is set, library definitions
 and the viewer script use that base for `core.js`, map components, the theme,
 workers and assets. They do not fall back to the CDN if the files are missing.
 The text alternative and source link stay visible.
@@ -113,8 +113,10 @@ These checks have limits:
   browser does not verify those.
 - Hashes are not applied to a site-hosted copy. The site controls and
   verifies its own files.
-- If Esri republishes 5.1 with different content, views on the public CDN stay
-  closed until the module records the new hashes.
+- The module uses the exact release 5.1.27, because Esri updates the files at
+  `/5.1/` with each patch release. Later Esri fixes arrive with a module update.
+  If Esri changes or removes the 5.1.27 files, views on the public CDN stay
+  closed until then.
 
 Host the SDK when a site must control every file. Then leave
 `https://js.arcgis.com` out of its policy.
@@ -129,17 +131,23 @@ web server or CDN, need to add them there.
 
 | Directive | Sources for the public CDN |
 |---|---|
-| `script-src` | `https://js.arcgis.com/5.1/ 'wasm-unsafe-eval'` |
-| `style-src` | `https://js.arcgis.com/5.1/` |
+| `script-src` | `https://js.arcgis.com/5.1.27/ 'wasm-unsafe-eval'` |
+| `style-src` | `https://js.arcgis.com/5.1.27/` |
 | `style-src-attr` | `'unsafe-inline'` |
-| `font-src` | `https://js.arcgis.com/5.1/` |
+| `font-src` | `https://js.arcgis.com/5.1.27/` |
 | `worker-src` | `blob:` |
-| `connect-src` | `https://js.arcgis.com/5.1/ https://*.arcgis.com https://*.arcgisonline.com` |
-| `img-src` | `https://js.arcgis.com/5.1/ data: blob: https://*.arcgis.com https://*.arcgisonline.com` |
+| `connect-src` | `https://js.arcgis.com/5.1.27/ blob: https://*.arcgis.com https://*.arcgisonline.com` |
+| `img-src` | `https://js.arcgis.com/5.1.27/ data: blob: https://*.arcgis.com https://*.arcgisonline.com` |
 
 The CSP module also reads every installed library definition. It adds the SDK
 host to `script-src` and `style-src` on all pages, including those without a
 viewer. The remaining sources appear only with a viewer.
+
+A page sends its policy before BigPipe or AJAX adds later content. If a viewer
+arrives that way, attach `arcgis/viewer` to the page itself so the policy
+includes these sources.
+
+Models from `models_3d_arcgis` need `blob:` in `connect-src`.
 
 Include `'self'` where the site's own files need it. For a site-hosted copy,
 replace the js.arcgis.com address with `'self'` or the host you use. The

@@ -14,7 +14,7 @@
 ((Drupal, once, drupalSettings) => {
   const settings = drupalSettings.arcgis || {};
   const usesCdn = settings.usesCdn !== false;
-  const sdkBase = settings.sdkBase || (usesCdn ? 'https://js.arcgis.com/5.1/' : '');
+  const sdkBase = settings.sdkBase || (usesCdn ? 'https://js.arcgis.com/5.1.27/' : '');
   const assetsPath = settings.assetsPath || '';
   const integrity = settings.integrity || {};
   const theme = 'esri/themes/light/main.css';
