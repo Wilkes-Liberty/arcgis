@@ -9,6 +9,7 @@
         {"name": "Wilkes & Liberty, LLC", "homepage": "https://wilkesliberty.com"}
     ],
     "suggest": {
+        "drupal/csp": "Send a Content Security Policy that includes the viewer's sources.",
         "drupal/visualizations": "Use the optional ArcGIS Media display and placement reports.",
         "drupal/field_guard": "Restrict access to the Media source field on compatible sites.",
         "drupal/tool": "Required with MCP Sentinel for the optional read-only arcgis_get_item tool.",
@@ -17,5 +18,8 @@
     },
     "require": {
         "drupal/core": "^10.3 || ^11"
+    },
+    "require-dev": {
+        "drupal/csp": "^2.2"
     }
 }

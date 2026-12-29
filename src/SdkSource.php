@@ -29,6 +29,18 @@ final class SdkSource {
   public const COMPONENTS = 'map-components/index.js';
   public const THEME = 'esri/themes/light/main.css';
 
+  /**
+   * Hashes of the public CDN files the viewer requests by name.
+   *
+   * Update these with VERSION. scripts/check-sdk-integrity.sh compares them
+   * with the published files. Modules those files import are not covered.
+   */
+  public const INTEGRITY = [
+    self::ENTRY => 'sha384-k+wKVOVTSXYTdOVBY5Asdb3tCx/tNF4jq9LKjYv5TNLJRx7zHBjwdsMBW2bB5aDc',
+    self::COMPONENTS => 'sha384-KPJvMQGkMVGsUYMO5/2OojTsMPy20clWDIyy3QWdqN4JMkidtXRI3eof43OYDqfF',
+    self::THEME => 'sha384-6wfxWTbHEly+Tavvgpa1VR5+mIVZzUEq0B2/PgAp9bCrhdjLVEebhOxNuDQFvbif',
+  ];
+
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly FileUrlGeneratorInterface $fileUrlGenerator,
@@ -68,7 +80,7 @@ final class SdkSource {
   /**
    * Returns settings shared with arcgis/viewer and models_3d_arcgis.
    *
-   * @return array{sdkBase: string, assetsPath: string, usesCdn: bool, available: bool}
+   * @return array{sdkBase: string, assetsPath: string, usesCdn: bool, available: bool, integrity: array<string, string>}
    *   Browser configuration for one SDK session per page.
    */
   public function clientSettings(): array {
@@ -78,6 +90,7 @@ final class SdkSource {
       'assetsPath' => $this->usesCdn() ? '' : $base,
       'usesCdn' => $this->usesCdn(),
       'available' => $this->allowsInteractiveViews(),
+      'integrity' => $this->usesCdn() ? self::INTEGRITY : [],
     ];
   }
 
@@ -142,6 +155,10 @@ final class SdkSource {
     ];
     if ($this->usesCdn()) {
       $library['remote'] = self::CDN_ORIGIN;
+      foreach ([self::ENTRY, self::COMPONENTS] as $file) {
+        $library['js'][$base . $file]['attributes'] += $this->integrityAttributes($file);
+      }
+      $library['css']['component'][$base . self::THEME]['attributes'] = $this->integrityAttributes(self::THEME);
     }
     return ['sdk' => $library];
   }
@@ -227,6 +244,16 @@ final class SdkSource {
       return $this->t('Enter an HTTPS host name, not an IP address.');
     }
     return NULL;
+  }
+
+  /**
+   * Returns the attributes that make a browser verify a public CDN file.
+   *
+   * @return array{integrity: string, crossorigin: string}
+   *   HTML attributes for a script or stylesheet element.
+   */
+  private function integrityAttributes(string $file): array {
+    return ['integrity' => self::INTEGRITY[$file], 'crossorigin' => 'anonymous'];
   }
 
   /**

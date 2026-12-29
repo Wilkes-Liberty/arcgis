@@ -34,6 +34,16 @@ and that a site-hosted SDK base never contacts js.arcgis.com.
 node --test tests/viewer-lifecycle.test.cjs
 ```
 
+Kernel tests for the policy sources need the
+[Content Security Policy](https://www.drupal.org/project/csp) module.
+
+Before a release or an SDK version change, compare the recorded hashes with
+Esri's published files. This contacts js.arcgis.com.
+
+```sh
+scripts/check-sdk-integrity.sh
+```
+
 ## Check the catalog
 
 Approve a Web Map and a Web Scene with the same name. Check that their

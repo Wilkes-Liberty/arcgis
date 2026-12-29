@@ -16,15 +16,48 @@
   const usesCdn = settings.usesCdn !== false;
   const sdkBase = settings.sdkBase || (usesCdn ? 'https://js.arcgis.com/5.1/' : '');
   const assetsPath = settings.assetsPath || '';
+  const integrity = settings.integrity || {};
+  const theme = 'esri/themes/light/main.css';
+  const core = 'core.js';
+  const mapComponents = 'map-components/index.js';
   const cleanups = new WeakMap();
   const selector = '[data-arcgis-id]';
   let components;
   let ownedSdk;
 
+  // The browser refuses a public CDN file that differs from its known hash.
+  async function importModule(file) {
+    const url = `${sdkBase}${file}`;
+    if (usesCdn) {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.crossOrigin = 'anonymous';
+      script.integrity = integrity[file];
+      script.src = url;
+      try {
+        await new Promise((resolve, reject) => {
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+      } finally {
+        script.remove();
+      }
+    }
+    // After a verified load this returns the same module, not a second copy.
+    return import(url);
+  }
+
   // Share one SDK import across all placements, including AJAX replacements.
   async function loadSdk(isActive) {
     if (!sdkBase) {
       throw new Error('The Maps SDK source is not available.');
+    }
+    if (
+      usesCdn &&
+      [theme, core, mapComponents].some((file) => !integrity[file])
+    ) {
+      throw new Error('The Maps SDK files cannot be verified.');
     }
     if (document.readyState !== 'complete') {
       await new Promise((resolve) => {
@@ -50,18 +83,22 @@
       }
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = `${sdkBase}esri/themes/light/main.css`;
-      const theme = new Promise((resolve, reject) => {
+      if (usesCdn) {
+        style.crossOrigin = 'anonymous';
+        style.integrity = integrity[theme];
+      }
+      style.href = `${sdkBase}${theme}`;
+      const themeLoaded = new Promise((resolve, reject) => {
         style.onload = resolve;
         style.onerror = reject;
       });
       document.head.append(style);
       components = Promise.all([
-        theme,
+        themeLoaded,
         // The core bootstrap registers import mappings for map components.
-        import(`${sdkBase}core.js`).then(() => {
+        importModule(core).then(() => {
           ownedSdk = window.$arcgis;
-          return import(`${sdkBase}map-components/index.js`);
+          return importModule(mapComponents);
         }),
       ]).catch((error) => {
         style.remove();

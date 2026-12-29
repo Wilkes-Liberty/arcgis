@@ -88,8 +88,8 @@ Read one SDK source per page. Do not load a second ArcGIS SDK.
   - `usesCdn()` — TRUE only when the setting is empty.
   - `allowsInteractiveViews()` — FALSE when a local path is set and `core.js`
     is not readable, so callers must not attach a viewer.
-  - `clientSettings()` — `sdkBase`, `assetsPath`, `usesCdn` and `available`
-    for `drupalSettings.arcgis` and `GET /arcgis/items/{identifier}`.
+  - `clientSettings()` — `sdkBase`, `assetsPath`, `usesCdn`, `available` and
+    `integrity` for `drupalSettings.arcgis` and `GET /arcgis/items/{identifier}`.
   - `libraries()` — the `arcgis/sdk` definition (CDN or site path).
 
 Attaching `arcgis/viewer` publishes that payload as `drupalSettings.arcgis`.
@@ -100,20 +100,61 @@ Do not attach `arcgis/sdk` as a script tag on its own: `assetsPath` must be
 set before `core.js` loads. The viewer script does that, then imports
 `core.js` and map components from `sdkBase`.
 
+## File integrity
+
+With the public CDN, the browser checks `core.js`,
+`map-components/index.js` and `esri/themes/light/main.css` against SHA-384
+hashes in `SdkSource::INTEGRITY`. A changed file does not run. The visitor
+sees the text alternative and source link.
+
+These checks have limits:
+
+- The three files load many more modules, workers, fonts and assets. The
+  browser does not verify those.
+- Hashes are not applied to a site-hosted copy. The site controls and
+  verifies its own files.
+- If Esri republishes 5.1 with different content, views on the public CDN stay
+  closed until the module records the new hashes.
+
+Host the SDK when a site must control every file. Then leave
+`https://js.arcgis.com` out of its policy.
+
 ## Content Security Policy, workers and assets
 
-Esri's [CSP FAQ](https://developers.arcgis.com/javascript/latest/faq/) states
-that the SDK needs:
+The module does not send a policy itself, because a policy applies to the
+whole page. With the [Content Security Policy](https://www.drupal.org/project/csp)
+module, pages that attach `arcgis/viewer` add the sources below to directives
+the site already enables. Sites that set the header elsewhere, such as in a
+web server or CDN, need to add them there.
 
-- `script-src` to include `wasm-unsafe-eval` (WebAssembly)
-- `style-src-attr` to include `unsafe-inline` when styles are otherwise
-  restricted
-- `worker-src` to allow `blob:` (otherwise workers run on the main thread)
+| Directive | Sources for the public CDN |
+|---|---|
+| `script-src` | `https://js.arcgis.com/5.1/ 'wasm-unsafe-eval'` |
+| `style-src` | `https://js.arcgis.com/5.1/` |
+| `style-src-attr` | `'unsafe-inline'` |
+| `font-src` | `https://js.arcgis.com/5.1/` |
+| `worker-src` | `blob:` |
+| `connect-src` | `https://js.arcgis.com/5.1/ https://*.arcgis.com https://*.arcgisonline.com` |
+| `img-src` | `https://js.arcgis.com/5.1/ data: blob: https://*.arcgis.com https://*.arcgisonline.com` |
 
-For a site-hosted copy, allow the SDK origin (usually `'self'`) in
-`script-src`, `style-src`, `worker-src`, `font-src` and `connect-src`. Do not
-allow `https://js.arcgis.com` when the local path is set. Register MIME types
-for `.wasm`, `.woff2`, `.ttf` and `.pbf`.
+The CSP module also reads every installed library definition. It adds the SDK
+host to `script-src` and `style-src` on all pages, including those without a
+viewer. The remaining sources appear only with a viewer.
+
+Include `'self'` where the site's own files need it. For a site-hosted copy,
+replace the js.arcgis.com address with `'self'` or the host you use. The
+`https://*.arcgis.com` wildcard in `connect-src` and `img-src` also matches
+js.arcgis.com, but does not allow scripts from it.
+
+The sample map and scene in TESTING.md work with this policy in Chromium. The
+SDK does not need `'unsafe-eval'`. The browser may report one blocked `eval`
+while the view still works. An approved item can use layers from other hosts.
+Test each item and add those hosts to `connect-src` and `img-src`.
+
+Esri lists its requirements in the
+[CSP FAQ](https://developers.arcgis.com/javascript/latest/faq/). For a
+site-hosted copy, register MIME types for `.wasm`, `.woff2`, `.ttf` and
+`.pbf`.
 
 This module sets `esriConfig.assetsPath` to the configured base before
 importing `core.js`, so workers and assets resolve from that host. Confirm

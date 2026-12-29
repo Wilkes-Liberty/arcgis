@@ -7,6 +7,7 @@
  * path is tested with a stand-in copy that is not Esri's SDK.
  */
 
+const crypto = require('node:crypto');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -55,6 +56,19 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(async ({ page }) => {
+  // Requests are delayed and aborted below, so these hashes are never compared.
+  await page.addInitScript(() => {
+    const hash = `sha384-${'A'.repeat(64)}`;
+    window.drupalSettings = {
+      arcgis: {
+        integrity: {
+          'core.js': hash,
+          'map-components/index.js': hash,
+          'esri/themes/light/main.css': hash,
+        },
+      },
+    };
+  });
   await page.route('https://js.arcgis.com/**', async (route) => {
     await new Promise((resolve) => {
       setTimeout(resolve, 4000);
@@ -143,6 +157,61 @@ test('a site-hosted SDK path never requests js.arcgis.com', async ({ page }) => 
   await expect(map.getByRole('status')).toContainText('Unable to load', { timeout: 10000 });
   await expect(map.getByRole('link')).toHaveAttribute('href', /^https:\/\/www\.arcgis\.com\/home\/item\.html\?id=[a-f0-9]{32}$/);
   expect(cdn).toEqual([]);
+});
+
+for (const changed of [null, 'core.js', 'map-components/index.js', 'esri/themes/light/main.css']) {
+  test(changed ? `a changed ${changed} is refused` : 'unchanged CDN files run', async ({ page }) => {
+    const files = {
+      'core.js': 'window.ran = ["core"]; window.$arcgis = {};',
+      'map-components/index.js': 'window.ran.push("components");',
+      'esri/themes/light/main.css': 'body { --theme: original; }',
+    };
+    const integrity = {};
+    for (const [file, body] of Object.entries(files)) {
+      integrity[file] = `sha384-${crypto.createHash('sha384').update(body).digest('base64')}`;
+    }
+    await page.unroute('https://js.arcgis.com/**');
+    await page.route('https://js.arcgis.com/5.1/**', (route) => {
+      const file = new URL(route.request().url()).pathname.replace('/5.1/', '');
+      const css = file.endsWith('.css');
+      const extra = css ? 'body { --theme: changed; }' : ';window.changed = true;';
+      return route.fulfill({
+        body: files[file] + (file === changed ? extra : ''),
+        contentType: css ? 'text/css' : 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+      });
+    });
+    await page.addInitScript((hashes) => {
+      window.drupalSettings = {
+        arcgis: { sdkBase: 'https://js.arcgis.com/5.1/', usesCdn: true, integrity: hashes },
+      };
+    }, integrity);
+    await page.goto(pageUrl);
+    const map = page.locator('figure[data-arcgis-kind="map"]').first();
+    await map.locator('.arcgis-item__toggle').click();
+    if (changed) {
+      await expect(map.getByRole('status')).toContainText('Unable to load', { timeout: 10000 });
+      await expect(map.getByRole('link')).toBeVisible();
+    } else {
+      await expect(map.locator('arcgis-map')).toHaveCount(1);
+      expect(await page.evaluate(() => window.ran)).toEqual(['core', 'components']);
+    }
+    expect(await page.evaluate(() => window.changed)).toBeUndefined();
+    expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--theme'))).not.toContain('changed');
+  });
+}
+
+test('CDN files without recorded hashes are not requested', async ({ page }) => {
+  const requests = [];
+  page.on('request', (request) => requests.push(new URL(request.url()).hostname));
+  await page.addInitScript(() => {
+    window.drupalSettings = {};
+  });
+  await page.goto(pageUrl);
+  const map = page.locator('figure[data-arcgis-kind="map"]').first();
+  await map.locator('.arcgis-item__toggle').click();
+  await expect(map.getByRole('status')).toContainText('Unable to load', { timeout: 3000 });
+  expect(requests).not.toContain('js.arcgis.com');
 });
 
 test('a blocked SDK leaves the source accessible', async ({ page }) => {
