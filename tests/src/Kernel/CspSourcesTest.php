@@ -49,10 +49,11 @@ final class CspSourcesTest extends KernelTestBase {
   public function testViewerExtendsDefaultSource(): void {
     $policy = $this->policy(['arcgis/viewer'], ['default-src' => ["'self'"]]);
     self::assertStringContainsString("default-src 'self';", $policy);
-    self::assertMatchesRegularExpression("#script-src [^;]*'self'[^;]*https://js\.arcgis\.com/5\.1/#", $policy);
+    self::assertMatchesRegularExpression("#script-src [^;]*'self'[^;]*https://js\.arcgis\.com/5\.1\.27/#", $policy);
     self::assertMatchesRegularExpression("#script-src [^;]*'wasm-unsafe-eval'#", $policy);
     self::assertMatchesRegularExpression('#worker-src [^;]*blob:#', $policy);
     self::assertMatchesRegularExpression('#connect-src [^;]*https://\*\.arcgis\.com#', $policy);
+    self::assertMatchesRegularExpression('#connect-src [^;]*blob:#', $policy);
     self::assertStringNotContainsString("'unsafe-eval'", $policy);
     self::assertDoesNotMatchRegularExpression("#style-src [^;]*'unsafe-inline'#", $policy);
   }

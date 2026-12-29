@@ -130,7 +130,7 @@ publishes files or changes the catalog.
 
 ## External services and scope
 
-The browser imports Esri's 5.1 SDK and theme from `https://js.arcgis.com`
+The browser imports Esri's 5.1.27 SDK and theme from `https://js.arcgis.com`
 unless a site administrator sets **Site-hosted Maps SDK** to a path or HTTPS
 base the site already hosts. This module never redistributes the SDK. When
 that setting is empty, behavior matches the current CDN release. When it is

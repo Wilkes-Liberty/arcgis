@@ -171,8 +171,8 @@ for (const changed of [null, 'core.js', 'map-components/index.js', 'esri/themes/
       integrity[file] = `sha384-${crypto.createHash('sha384').update(body).digest('base64')}`;
     }
     await page.unroute('https://js.arcgis.com/**');
-    await page.route('https://js.arcgis.com/5.1/**', (route) => {
-      const file = new URL(route.request().url()).pathname.replace('/5.1/', '');
+    await page.route('https://js.arcgis.com/5.1.27/**', (route) => {
+      const file = new URL(route.request().url()).pathname.replace('/5.1.27/', '');
       const css = file.endsWith('.css');
       const extra = css ? 'body { --theme: changed; }' : ';window.changed = true;';
       return route.fulfill({
@@ -183,7 +183,7 @@ for (const changed of [null, 'core.js', 'map-components/index.js', 'esri/themes/
     });
     await page.addInitScript((hashes) => {
       window.drupalSettings = {
-        arcgis: { sdkBase: 'https://js.arcgis.com/5.1/', usesCdn: true, integrity: hashes },
+        arcgis: { sdkBase: 'https://js.arcgis.com/5.1.27/', usesCdn: true, integrity: hashes },
       };
     }, integrity);
     await page.goto(pageUrl);
