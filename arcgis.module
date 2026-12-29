@@ -98,3 +98,12 @@ function arcgis_visualizations_info_alter(array &$providers): void {
     ];
   }
 }
+
+/**
+ * Implements hook_runtime_requirements().
+ */
+function arcgis_runtime_requirements(): array {
+  return [
+    'arcgis_sdk' => \Drupal::service('arcgis.sdk_source')->requirement(),
+  ];
+}

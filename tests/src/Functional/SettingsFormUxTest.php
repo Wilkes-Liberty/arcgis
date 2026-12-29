@@ -26,7 +26,7 @@ final class SettingsFormUxTest extends BrowserTestBase {
   /**
    * {@inheritdoc}
    */
-  protected $defaultTheme = 'claro';
+  protected $defaultTheme = 'starterkit_theme';
 
   /**
    * Catalog settings expose visible labels, a kinds legend and descriptions.
@@ -144,7 +144,7 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $assert->elementExists('css', '.messages--error a[href="#edit-layer-attribution"]');
     $assert->pageTextContains('comma-separated public field names');
     $assert->pageTextContains('Enable Query');
-    $assert->pageTextContains('between 1 and 2000 records');
+    $assert->pageTextContains('must be higher than or equal to 1');
     $assert->pageTextContains('plain-text attribution');
   }
 
@@ -161,7 +161,7 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $this->config('arcgis.settings')->set('catalog', [
       $id => ['name' => 'Parks', 'kind' => 'map'],
     ])->save();
-    $this->drupalGet('admin/structure/block/add/arcgis_item/claro');
+    $this->drupalGet('admin/structure/block/add/arcgis_item/starterkit_theme');
     $assert = $this->assertSession();
 
     $this->assertVisibleLabel('settings[portal_id]', 'Approved item');

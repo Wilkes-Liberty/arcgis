@@ -33,11 +33,7 @@ function arcgis_update_10002(): void {
 /**
  * Implements hook_requirements().
  */
+#[\Drupal\Core\Hook\Attribute\LegacyRequirementsHook]
 function arcgis_requirements(string $phase): array {
-  if ($phase !== 'runtime') {
-    return [];
-  }
-  return [
-    'arcgis_sdk' => \Drupal::service('arcgis.sdk_source')->requirement(),
-  ];
+  return $phase === 'runtime' ? arcgis_runtime_requirements() : [];
 }
