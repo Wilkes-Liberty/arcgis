@@ -2,15 +2,17 @@
 
 ## SDK integrity and Content Security Policy
 
-Browsers now verify the three Maps SDK files the viewer requests by name
-from js.arcgis.com. If one has changed, the interactive view stays closed and
-the text alternative and source link remain. Modules that those files import
-are not covered. Sites that need control of every SDK file can host the SDK.
+The viewer now loads the exact release 5.1.27 from js.arcgis.com. Esri's
+`/5.1/` address changes with each patch release. Browsers verify the three
+SDK files the viewer requests by name. If one has changed, the interactive
+view stays closed and the text alternative and source link remain. Modules
+that those files import are not verified. Sites that need control of every
+SDK file can host the SDK.
 
 On sites that use the [Content Security Policy](https://www.drupal.org/project/csp)
 module, pages with a viewer now add the other sources it needs, such as
-WebAssembly, workers and Esri services. Rebuild caches after updating. Interactive views stay closed on
-cached pages that lack the new hashes. See
+WebAssembly, workers and Esri services. Rebuild caches after updating.
+Interactive views stay closed on cached pages that lack the new hashes. See
 [docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md).
 
 ## Site-hosted Maps SDK

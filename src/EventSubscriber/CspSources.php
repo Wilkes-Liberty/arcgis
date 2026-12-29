@@ -64,7 +64,8 @@ final class CspSources implements EventSubscriberInterface {
       'style-src-attr' => ["'unsafe-inline'"],
       'font-src' => [$sdk],
       'worker-src' => ['blob:'],
-      'connect-src' => [$sdk, ...self::SERVICE_HOSTS],
+      // The SDK fetches models that models_3d_arcgis passes as blob: URLs.
+      'connect-src' => [$sdk, 'blob:', ...self::SERVICE_HOSTS],
       'img-src' => [$sdk, 'data:', 'blob:', ...self::SERVICE_HOSTS],
     ];
     $policy = $event->getPolicy();

@@ -22,9 +22,12 @@ final class SdkSource {
 
   use StringTranslationTrait;
 
-  public const VERSION = '5.1';
+  /**
+   * Exact release. Esri updates the files at /5.1/ with each patch release.
+   */
+  public const VERSION = '5.1.27';
   public const CDN_ORIGIN = 'https://js.arcgis.com';
-  public const CDN_BASE = 'https://js.arcgis.com/5.1/';
+  public const CDN_BASE = 'https://js.arcgis.com/' . self::VERSION . '/';
   public const ENTRY = 'core.js';
   public const COMPONENTS = 'map-components/index.js';
   public const THEME = 'esri/themes/light/main.css';
