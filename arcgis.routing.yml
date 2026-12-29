@@ -19,6 +19,6 @@ arcgis.guide:
   path: '/admin/content/arcgis/guide'
   defaults:
     _controller: '\Drupal\arcgis\Controller\EditorGuide::build'
-    _title: 'Place an ArcGIS map or scene'
+    _title_callback: '\Drupal\arcgis\Controller\EditorGuide::title'
   requirements:
     _permission: 'access arcgis author guide+administer arcgis'
