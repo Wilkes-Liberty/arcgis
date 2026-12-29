@@ -1,6 +1,12 @@
 # ArcGIS changes
 
-## SDK integrity and Content Security Policy
+## 1.0.0-beta2
+
+Released 2026-12-29.
+
+Run database updates and rebuild caches after updating.
+
+### SDK integrity and Content Security Policy
 
 The viewer now loads the exact release 5.1.27 from js.arcgis.com. Esri's
 `/5.1/` address changes with each patch release. Browsers verify the three
@@ -15,7 +21,7 @@ WebAssembly, workers and Esri services. Rebuild caches after updating.
 Interactive views stay closed on cached pages that lack the new hashes. See
 [docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md).
 
-## Site-hosted Maps SDK
+### Site-hosted Maps SDK
 
 Administrators may point interactive views at a site-hosted ArcGIS Maps SDK
 for JavaScript 5.1 copy. The field defaults to empty, which keeps the public
@@ -28,6 +34,14 @@ pending operator review.
 The `arcgis/viewer` library publishes the resolved source so sibling modules
 such as `models_3d_arcgis` share one SDK per page. Decoupled clients read the
 same payload from `GET /arcgis/items/{identifier}` under `viewer.sdk`.
+
+### Settings form and Help
+
+Settings and block fields have visible labels and descriptions, and errors
+name the field to correct. The settings form opens when its configuration is
+missing. The Help page at `/admin/help/arcgis` and the ArcGIS guide tab under
+Content work again. The SDK row on the status report no longer uses a hook
+that Drupal 11.3 deprecates.
 
 ## 1.0.0-beta1
 
