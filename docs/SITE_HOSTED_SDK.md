@@ -88,14 +88,17 @@ Read one SDK source per page. Do not load a second ArcGIS SDK.
   - `usesCdn()` — TRUE only when the setting is empty.
   - `allowsInteractiveViews()` — FALSE when a local path is set and `core.js`
     is not readable, so callers must not attach a viewer.
-  - `clientSettings()` — `sdkBase`, `assetsPath` and `usesCdn` for
-    `drupalSettings.arcgis`.
+  - `clientSettings()` — `sdkBase`, `assetsPath`, `usesCdn` and `available`
+    for `drupalSettings.arcgis` and `GET /arcgis/items/{identifier}`.
   - `libraries()` — the `arcgis/sdk` definition (CDN or site path).
 
-`models_3d_arcgis` already depends on `arcgis/viewer`. That library receives
-the same `drupalSettings.arcgis` payload and shares `window.$arcgis`. Call
-`allowsInteractiveViews()` before attaching another scene; reuse
-`clientSettings()` instead of hard-coding `js.arcgis.com`.
+Attaching `arcgis/viewer` publishes that payload as `drupalSettings.arcgis`.
+`models_3d_arcgis` already depends on `arcgis/viewer` and shares
+`window.$arcgis`. Call `allowsInteractiveViews()` before attaching another
+scene; reuse `clientSettings()` instead of hard-coding `js.arcgis.com`.
+Do not attach `arcgis/sdk` as a script tag on its own: `assetsPath` must be
+set before `core.js` loads. The viewer script does that, then imports
+`core.js` and map components from `sdkBase`.
 
 ## Content Security Policy, workers and assets
 

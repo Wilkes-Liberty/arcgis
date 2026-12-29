@@ -61,6 +61,19 @@ function arcgis_library_info_build(): array {
 }
 
 /**
+ * Implements hook_library_info_alter().
+ *
+ * Publishes the resolved SDK source on arcgis/viewer so a page that attaches
+ * that library, including models_3d_arcgis, loads one SDK session.
+ */
+function arcgis_library_info_alter(array &$libraries, string $extension): void {
+  if ($extension !== 'arcgis' || !isset($libraries['viewer'])) {
+    return;
+  }
+  $libraries['viewer']['drupalSettings']['arcgis'] = \Drupal::service('arcgis.sdk_source')->clientSettings();
+}
+
+/**
  * Implements hook_visualizations_info_alter().
  *
  * The optional Visualizations module registers approved ArcGIS items. Replace

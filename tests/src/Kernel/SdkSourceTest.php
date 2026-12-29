@@ -42,11 +42,22 @@ final class SdkSourceTest extends KernelTestBase {
     self::assertSame(SdkSource::CDN_BASE, $source->baseUrl());
     self::assertSame(SdkSource::CDN_BASE, $source->clientSettings()['sdkBase']);
     self::assertSame('', $source->clientSettings()['assetsPath']);
+    self::assertTrue($source->clientSettings()['available']);
 
     $library = $this->library('sdk');
     $this->assertLibraryUses($library, SdkSource::CDN_BASE);
     self::assertSame(SdkSource::CDN_ORIGIN, $library['remote']);
     self::assertFalse($library['license']['gpl-compatible']);
+
+    $viewer = $this->library('viewer');
+    self::assertSame(SdkSource::CDN_BASE, $viewer['drupalSettings']['arcgis']['sdkBase']);
+    self::assertTrue($viewer['drupalSettings']['arcgis']['usesCdn']);
+    self::assertTrue($viewer['drupalSettings']['arcgis']['available']);
+    self::assertSame('', $viewer['drupalSettings']['arcgis']['assetsPath']);
+
+    $requirement = $source->requirement();
+    self::assertStringContainsString('Public CDN', (string) $requirement['value']);
+    self::assertStringContainsString('js.arcgis.com', (string) $requirement['value']);
   }
 
   /**
@@ -69,6 +80,32 @@ final class SdkSourceTest extends KernelTestBase {
     $js = json_encode($library['js'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     self::assertStringContainsString('core.js', $js);
     self::assertStringContainsString('map-components/index.js', $js);
+
+    $viewer = $this->library('viewer');
+    self::assertFalse($viewer['drupalSettings']['arcgis']['usesCdn']);
+    self::assertTrue($viewer['drupalSettings']['arcgis']['available']);
+    self::assertStringNotContainsString('js.arcgis.com', $viewer['drupalSettings']['arcgis']['sdkBase']);
+    self::assertStringNotContainsString('js.arcgis.com', $viewer['drupalSettings']['arcgis']['assetsPath']);
+
+    $requirement = $source->requirement();
+    self::assertStringContainsString('Site-hosted path', (string) $requirement['value']);
+    self::assertStringNotContainsString('missing', (string) $requirement['value']);
+  }
+
+  /**
+   * Treats an HTTPS base the site hosts as reachable without using the CDN.
+   */
+  public function testRemoteHttpsBaseOmitsCdn(): void {
+    $this->config('arcgis.settings')->set('sdk_base', 'https://maps.example.gov/sdk/5.1')->save();
+    $source = $this->container->get('arcgis.sdk_source');
+    self::assertFalse($source->usesCdn());
+    self::assertTrue($source->allowsInteractiveViews());
+    self::assertSame('https://maps.example.gov/sdk/5.1/', $source->baseUrl());
+    self::assertStringNotContainsString('js.arcgis.com', $source->baseUrl());
+    $this->assertLibraryOmitsCdn($this->library('sdk'));
+    $viewer = $this->library('viewer');
+    self::assertFalse($viewer['drupalSettings']['arcgis']['usesCdn']);
+    self::assertSame('https://maps.example.gov/sdk/5.1/', $viewer['drupalSettings']['arcgis']['sdkBase']);
   }
 
   /**
@@ -80,6 +117,7 @@ final class SdkSourceTest extends KernelTestBase {
     self::assertFalse($source->usesCdn());
     self::assertFalse($source->isReachable());
     self::assertFalse($source->allowsInteractiveViews());
+    self::assertFalse($source->clientSettings()['available']);
     self::assertSame('/libraries/missing-sdk-476e/', $source->baseUrl());
     self::assertStringNotContainsString('js.arcgis.com', $source->baseUrl());
 
@@ -91,6 +129,12 @@ final class SdkSourceTest extends KernelTestBase {
     $severity = $requirement['severity'];
     self::assertSame(1, $severity instanceof \BackedEnum ? $severity->value : $severity);
     self::assertStringContainsString('js.arcgis.com', (string) $requirement['description']);
+    self::assertStringContainsString('missing', (string) $requirement['value']);
+
+    $viewer = $this->library('viewer');
+    self::assertFalse($viewer['drupalSettings']['arcgis']['usesCdn']);
+    self::assertFalse($viewer['drupalSettings']['arcgis']['available']);
+    self::assertStringNotContainsString('js.arcgis.com', $viewer['drupalSettings']['arcgis']['sdkBase']);
   }
 
   /**

@@ -14,18 +14,21 @@ vendor/bin/phpstan analyse -c "$module/phpstan.neon.dist"
 The functional tests exercise the real catalog and block forms, invalid input,
 authorization, revocation, loading policy, a Layout Builder page override,
 module help, the content-section guide tab, and the site-hosted SDK empty
-versus missing-file fallback. They make no requests to Esri. Kernel tests
-resolve the `arcgis/sdk` library for the CDN, a present local path and a
-missing local path. The staged dataset tests construct small
-synthetic SHP, SHX, DBF and WKT files and exercise matching components, record
-bounds, finite coordinates, attribute alignment and projection reporting.
+path, present local copy and missing-file fallback. They make no requests
+to Esri. Kernel tests resolve the `arcgis/sdk` library and `arcgis/viewer`
+settings for the CDN, a present local path and a missing local path. The
+JSON item endpoint includes `viewer.sdk`. The staged dataset tests construct
+small synthetic SHP, SHX, DBF and WKT files and exercise matching components,
+record bounds, finite coordinates, attribute alignment and projection
+reporting.
 They require no Esri credentials, data downloads, or live portal. Run the
 ArcGIS kernel tests with [Visualizations](https://www.drupal.org/project/visualizations) available to check reusable Media,
 the core embed filter, access, revocation and client metadata. The standalone
 guide and data tests run with only Drupal core and ArcGIS enabled.
 
 The viewer lifecycle test uses Node's built-in test runner. It verifies
-reattaching and unloading a figure when Drupal passes the figure itself.
+reattaching and unloading a figure when Drupal passes the figure itself,
+and that a site-hosted SDK base never contacts js.arcgis.com.
 
 ```sh
 node --test tests/viewer-lifecycle.test.cjs

@@ -9,6 +9,7 @@ use Drupal\arcgis\Controller\EditorGuide;
 use Drupal\arcgis\Controller\ItemData;
 use Drupal\arcgis\LayerContract;
 use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SdkSource;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\Role;
@@ -107,7 +108,18 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
         'source' => 'https://www.arcgis.com/home/item.html?id=' . self::MAP,
         'portal' => 'https://www.arcgis.com',
       ],
-      'viewer' => ['interactive' => TRUE, 'autoload' => FALSE, 'legend' => TRUE, 'layers' => TRUE],
+      'viewer' => [
+        'interactive' => TRUE,
+        'autoload' => FALSE,
+        'legend' => TRUE,
+        'layers' => TRUE,
+        'sdk' => [
+          'sdkBase' => SdkSource::CDN_BASE,
+          'assetsPath' => '',
+          'usesCdn' => TRUE,
+          'available' => TRUE,
+        ],
+      ],
     ], $payload);
     self::assertFalse(PortalBoundary::containsSecret($payload));
     self::assertStringNotContainsString('<script', (string) $response->getContent());
@@ -133,6 +145,13 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
 
     $settings->set('catalog', [self::MAP => ['name' => 'Coastal terrain', 'kind' => 'scene']])->save();
     self::assertSame(200, $controller->get(self::MAP)->getStatusCode());
+
+    $settings->set('sdk_base', '/libraries/missing-sdk-476e')->save();
+    $local = json_decode((string) $controller->get(self::MAP)->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    self::assertFalse($local['viewer']['sdk']['usesCdn']);
+    self::assertFalse($local['viewer']['sdk']['available']);
+    self::assertStringNotContainsString('js.arcgis.com', $local['viewer']['sdk']['sdkBase']);
+    self::assertStringNotContainsString('js.arcgis.com', (string) json_encode($local['viewer']['sdk']));
   }
 
   /**

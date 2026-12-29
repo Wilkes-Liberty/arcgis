@@ -68,7 +68,7 @@ final class SdkSource {
   /**
    * Returns settings shared with arcgis/viewer and models_3d_arcgis.
    *
-   * @return array{sdkBase: string, assetsPath: string, usesCdn: bool}
+   * @return array{sdkBase: string, assetsPath: string, usesCdn: bool, available: bool}
    *   Browser configuration for one SDK session per page.
    */
   public function clientSettings(): array {
@@ -77,6 +77,7 @@ final class SdkSource {
       'sdkBase' => $base,
       'assetsPath' => $this->usesCdn() ? '' : $base,
       'usesCdn' => $this->usesCdn(),
+      'available' => $this->allowsInteractiveViews(),
     ];
   }
 
