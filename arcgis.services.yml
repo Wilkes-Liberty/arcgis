@@ -14,3 +14,10 @@ services:
       - '@cache_tags.invalidator'
     tags:
       - { name: event_subscriber }
+  arcgis.csp_sources:
+    class: Drupal\arcgis\EventSubscriber\CspSources
+    arguments:
+      - '@arcgis.sdk_source'
+      - '@library.dependency_resolver'
+    tags:
+      - { name: event_subscriber }

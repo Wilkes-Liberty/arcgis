@@ -139,7 +139,10 @@ workers and assets from that base only. A missing local copy leaves the
 text alternative and source link visible and does not fall back to the CDN.
 Map items, tiles, fonts, workers and layer data can still involve other
 providers. Review network requests, CSP, privacy, licensing and attribution
-for every approved item. Loading on request delays those connections.
+for every approved item. Browsers verify the SDK files that the viewer
+requests by name from the public CDN. The optional
+[Content Security Policy](https://www.drupal.org/project/csp) module receives
+the viewer's sources. Loading on request delays those connections.
 Handle any required consent separately. The SDK runs in the page's JavaScript context.
 Avoid loading a second ArcGIS SDK on the same page. The viewer
 disables SDK credential prompts and falls back to the item link when it

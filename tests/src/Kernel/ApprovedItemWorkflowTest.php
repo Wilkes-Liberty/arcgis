@@ -118,6 +118,7 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
           'assetsPath' => '',
           'usesCdn' => TRUE,
           'available' => TRUE,
+          'integrity' => SdkSource::INTEGRITY,
         ],
       ],
     ], $payload);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\arcgis\Kernel;
 
 use Drupal\arcgis\SdkSource;
+use Drupal\Core\Cache\CacheCollectorInterface;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
@@ -48,12 +49,18 @@ final class SdkSourceTest extends KernelTestBase {
     $this->assertLibraryUses($library, SdkSource::CDN_BASE);
     self::assertSame(SdkSource::CDN_ORIGIN, $library['remote']);
     self::assertFalse($library['license']['gpl-compatible']);
+    foreach ([...$library['js'], ...$library['css']] as $asset) {
+      $file = substr($asset['data'], strlen(SdkSource::CDN_BASE));
+      self::assertSame(SdkSource::INTEGRITY[$file], $asset['attributes']['integrity']);
+      self::assertSame('anonymous', $asset['attributes']['crossorigin']);
+    }
 
     $viewer = $this->library('viewer');
     self::assertSame(SdkSource::CDN_BASE, $viewer['drupalSettings']['arcgis']['sdkBase']);
     self::assertTrue($viewer['drupalSettings']['arcgis']['usesCdn']);
     self::assertTrue($viewer['drupalSettings']['arcgis']['available']);
     self::assertSame('', $viewer['drupalSettings']['arcgis']['assetsPath']);
+    self::assertSame(SdkSource::INTEGRITY, $viewer['drupalSettings']['arcgis']['integrity']);
 
     $requirement = $source->requirement();
     self::assertStringContainsString('Public CDN', (string) $requirement['value']);
@@ -86,6 +93,7 @@ final class SdkSourceTest extends KernelTestBase {
     self::assertTrue($viewer['drupalSettings']['arcgis']['available']);
     self::assertStringNotContainsString('js.arcgis.com', $viewer['drupalSettings']['arcgis']['sdkBase']);
     self::assertStringNotContainsString('js.arcgis.com', $viewer['drupalSettings']['arcgis']['assetsPath']);
+    self::assertSame([], $viewer['drupalSettings']['arcgis']['integrity']);
 
     $requirement = $source->requirement();
     self::assertStringContainsString('Site-hosted path', (string) $requirement['value']);
@@ -171,7 +179,13 @@ final class SdkSourceTest extends KernelTestBase {
    */
   private function library(string $name): array {
     $discovery = $this->container->get('library.discovery');
-    $discovery->clear();
+    // Drupal 10 wraps the cache collector in a separate discovery service.
+    if ($discovery instanceof CacheCollectorInterface) {
+      $discovery->clear();
+    }
+    else {
+      $discovery->clearCachedDefinitions();
+    }
     $library = $discovery->getLibraryByName('arcgis', $name);
     self::assertIsArray($library);
     return $library;

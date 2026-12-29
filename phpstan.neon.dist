@@ -23,3 +23,18 @@ parameters:
       message: '#PHPUnit.*RunTestsInSeparateProcesses#'
       path: tests/src/Kernel/SdkSourceTest.php
       reportUnmatched: false
+    -
+      identifier: attribute.notFound
+      message: '#PHPUnit.*RunTestsInSeparateProcesses#'
+      path: tests/src/Functional/CspHeaderTest.php
+      reportUnmatched: false
+    -
+      identifier: attribute.notFound
+      message: '#PHPUnit.*RunTestsInSeparateProcesses#'
+      path: tests/src/Kernel/CspSourcesTest.php
+      reportUnmatched: false
+    # Drupal 10 returns a separate discovery service without clear().
+    -
+      identifier: instanceof.alwaysTrue
+      path: tests/src/Kernel/SdkSourceTest.php
+      reportUnmatched: false
