@@ -10,6 +10,10 @@ run database updates so the empty default is stored. See
 [docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md). The license decision is
 pending operator review.
 
+The `arcgis/viewer` library publishes the resolved source so sibling modules
+such as `models_3d_arcgis` share one SDK per page. Decoupled clients read the
+same payload from `GET /arcgis/items/{identifier}` under `viewer.sdk`.
+
 ## 1.0.0-beta1
 
 The catalog uses public ArcGIS Online maps and scenes by default.

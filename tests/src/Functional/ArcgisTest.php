@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\arcgis\Functional;
 
+use Drupal\Core\File\FileSystemInterface;
 use Drupal\Tests\BrowserTestBase;
 
 /**
@@ -221,6 +222,9 @@ final class ArcgisTest extends BrowserTestBase {
     $payload = json_decode($this->getSession()->getPage()->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertSame('map', $payload['item']['kind']);
     $this->assertArrayNotHasKey('token', $payload);
+    $this->assertTrue($payload['viewer']['sdk']['usesCdn']);
+    $this->assertTrue($payload['viewer']['sdk']['available']);
+    $this->assertStringContainsString('js.arcgis.com', $payload['viewer']['sdk']['sdkBase']);
 
     $this->config('arcgis.settings')->set('catalog', [])->save();
     $this->drupalGet('arcgis/items/' . $map);
@@ -341,6 +345,49 @@ final class ArcgisTest extends BrowserTestBase {
     $this->drupalGet('admin/reports/status');
     $assert->pageTextContains('Site-hosted path missing');
     $assert->pageTextContains('/libraries/missing-sdk-476e/');
+  }
+
+  /**
+   * Serves a present local copy without requesting js.arcgis.com.
+   */
+  public function testSiteHostedSdkPresentPathOmitsCdn(): void {
+    $this->drupalPlaceBlock('system_main_block');
+    $this->drupalLogin($this->drupalCreateUser([
+      'administer arcgis',
+      'administer blocks',
+      'administer site configuration',
+    ]));
+    $uri = 'public://arcgis-sdk-present-c761';
+    $file_system = $this->container->get('file_system');
+    $this->assertTrue($file_system->prepareDirectory($uri, FileSystemInterface::CREATE_DIRECTORY));
+    $path = $file_system->realpath($uri);
+    $this->assertNotFalse($path);
+    file_put_contents($path . '/core.js', '// test stand-in; not the Esri SDK');
+    $id = '237b9584339446a0b56317b5962a4971';
+    $this->config('arcgis.settings')->set('catalog', [
+      $id => ['name' => 'Parks', 'kind' => 'map'],
+    ])->set('sdk_base', $uri)->save();
+    $this->drupalGet('admin/structure/block/add/arcgis_item/stark');
+    $this->submitForm([
+      'settings[portal_id]' => $id,
+      'settings[alternative]' => 'Park and trail locations',
+      'id' => 'cityparks_local',
+      'region' => 'content',
+    ], 'Save block');
+    $this->drupalGet('<front>');
+    $assert = $this->assertSession();
+    $assert->elementExists('css', '[data-arcgis-id="' . $id . '"]');
+    $assert->linkExists('View Parks on ArcGIS Online');
+    $assert->pageTextContains('Park and trail locations');
+    $html = $this->getSession()->getPage()->getContent();
+    $this->assertStringNotContainsString('js.arcgis.com', $html);
+    $this->assertStringContainsString('arcgis/js/arcgis.js', $html);
+    $this->assertStringContainsString('"usesCdn":false', $html);
+    $this->assertStringContainsString('"available":true', $html);
+
+    $this->drupalGet('admin/reports/status');
+    $assert->pageTextContains('Site-hosted path');
+    $assert->pageTextNotContains('Site-hosted path missing');
   }
 
   /**

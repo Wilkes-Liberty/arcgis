@@ -173,6 +173,63 @@ test('Escape closes only its own viewer and restores the toggle focus', async (t
   assert.equal(contacts, 0);
 });
 
+test('a site-hosted SDK base never contacts js.arcgis.com', async () => {
+  const window = new EventTarget();
+  window.setTimeout = setTimeout;
+  window.drupalSettings = {
+    arcgis: {
+      sdkBase: '/libraries/arcgis-js-api/5.1/',
+      assetsPath: '/libraries/arcgis-js-api/5.1/',
+      usesCdn: false,
+      available: true,
+    },
+  };
+  const hrefs = [];
+  const document = {
+    readyState: 'complete',
+    head: {
+      append(style) {
+        hrefs.push(style.href);
+        style.onerror();
+      },
+    },
+    createElement() {
+      return Object.assign(new EventTarget(), {
+        setAttribute() {},
+        replaceChildren() {},
+        remove() {},
+      });
+    },
+  };
+  const figure = Object.assign(new EventTarget(), {
+    dataset: {
+      arcgisId: '0123456789abcdef0123456789abcdef',
+      arcgisKind: 'map',
+    },
+    matches: () => true,
+    querySelectorAll: () => [],
+    append(button) {
+      this.button = button;
+    },
+  });
+  const once = (_key, elements) => elements;
+  once.remove = once;
+  const Drupal = { behaviors: {}, t: (text) => text };
+  const script = fs.readFileSync(path.join(__dirname, '../js/arcgis.js'), 'utf8');
+  vm.runInNewContext(script, { Drupal, document, once, window, clearTimeout, AbortController });
+  const behavior = Drupal.behaviors.arcgisItem;
+  behavior.attach(figure);
+  figure.button.dispatchEvent(new Event('click'));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(hrefs.length, 1);
+  assert.equal(hrefs[0], '/libraries/arcgis-js-api/5.1/esri/themes/light/main.css');
+  assert.ok(hrefs.every((href) => {
+    const host = new URL(href, 'https://example.invalid').hostname;
+    return host !== 'js.arcgis.com' && !host.endsWith('.js.arcgis.com');
+  }));
+  behavior.detach(figure, {}, 'unload');
+});
+
 for (const action of ['close', 'unload']) {
   test(action + ' before window load prevents an SDK request', async () => {
     const window = new EventTarget();

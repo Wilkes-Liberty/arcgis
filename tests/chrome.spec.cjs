@@ -3,7 +3,8 @@
  * Headless Chromium checks for keyboard access, reflow and fallback markup.
  *
  * These tests serve local module files. They abort the Esri SDK so a blocked
- * network cannot be converted into a passing live viewer result.
+ * network cannot be converted into a passing live viewer result. A site-hosted
+ * path is tested with a stand-in copy that is not Esri's SDK.
  */
 
 const http = require('node:http');
@@ -117,6 +118,31 @@ test('reduced motion disables calcite duration on the viewport', async ({ page }
     return value.trim();
   });
   expect(duration).toBe('0');
+});
+
+test('a site-hosted SDK path never requests js.arcgis.com', async ({ page }) => {
+  const cdn = [];
+  await page.unroute('https://js.arcgis.com/**');
+  await page.route('https://js.arcgis.com/**', (route) => {
+    cdn.push(route.request().url());
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    window.drupalSettings = {
+      arcgis: {
+        sdkBase: '/tests/fixtures/sdk-stand-in/',
+        assetsPath: '/tests/fixtures/sdk-stand-in/',
+        usesCdn: false,
+        available: true,
+      },
+    };
+  });
+  await page.goto(pageUrl);
+  const map = page.locator('figure[data-arcgis-kind="map"]').first();
+  await map.locator('.arcgis-item__toggle').click();
+  await expect(map.getByRole('status')).toContainText('Unable to load', { timeout: 10000 });
+  await expect(map.getByRole('link')).toHaveAttribute('href', /^https:\/\/www\.arcgis\.com\/home\/item\.html\?id=[a-f0-9]{32}$/);
+  expect(cdn).toEqual([]);
 });
 
 test('a blocked SDK leaves the source accessible', async ({ page }) => {
