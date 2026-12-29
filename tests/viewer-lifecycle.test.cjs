@@ -223,7 +223,10 @@ test('a site-hosted SDK base never contacts js.arcgis.com', async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(hrefs.length, 1);
   assert.equal(hrefs[0], '/libraries/arcgis-js-api/5.1/esri/themes/light/main.css');
-  assert.equal(hrefs.some((href) => href.includes('js.arcgis.com')), false);
+  assert.ok(hrefs.every((href) => {
+    const host = new URL(href, 'https://example.invalid').hostname;
+    return host !== 'js.arcgis.com' && !host.endsWith('.js.arcgis.com');
+  }));
   behavior.detach(figure, {}, 'unload');
 });
 
