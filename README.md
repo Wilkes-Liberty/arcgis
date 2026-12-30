@@ -89,6 +89,13 @@ entity access and its selected view mode. If the static mode is selected,
 visitors also see the static version of the embedded Media. No custom
 CKEditor JavaScript or extra text format is installed.
 
+In the placement guide, **Browse Media** opens the collection when ArcGIS
+Media is enabled and you have access. If you can review findings with
+[Content Doctor](https://www.drupal.org/project/content_doctor), choose
+**Review embedded frames**. The report includes frames from other providers.
+Check the source, layers, controls and credits before replacing a viewer.
+Opening the report leaves the page unchanged.
+
 ## Placement report and client data
 
 Open **Content → ArcGIS placement guide**. The guide links to the [Visualizations](https://www.drupal.org/project/visualizations)
