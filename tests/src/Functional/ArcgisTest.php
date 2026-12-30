@@ -97,11 +97,13 @@ final class ArcgisTest extends BrowserTestBase {
     $assert->pageTextContains('Use west, south, east, north');
     $this->submitForm(['settings[bounds]' => '-119,33,-117,35'], 'Save block');
     $this->drupalGet($path);
-    $assert->elementExists('css', '[data-arcgis-auto="0"][data-arcgis-bounds="-119,33,-117,35"]');
+    $assert->elementsCount('css', '[data-arcgis-id]', 1);
+    $assert->elementExists('css', '#block-cityparks figure.arcgis-item[data-arcgis-auto="0"][data-arcgis-bounds="-119,33,-117,35"] > figcaption details summary');
     $this->submitForm(['autoload' => TRUE], 'Save configuration');
     $assert->elementExists('css', '[data-arcgis-auto="1"]');
     $this->submitForm(['interactive' => FALSE], 'Save configuration');
     $assert->elementNotExists('css', '[data-arcgis-id]');
+    $assert->elementNotExists('css', 'figure.arcgis-item details');
     $assert->linkExists('View Parks on ArcGIS Online');
     $this->submitForm(["items[$id][remove]" => TRUE], 'Save configuration');
     $assert->linkNotExists('View Parks on ArcGIS Online');
@@ -161,7 +163,16 @@ final class ArcgisTest extends BrowserTestBase {
     $this->submitForm(['layout[enabled]' => TRUE], 'Save');
     $this->submitForm(['layout[allow_custom]' => TRUE], 'Save');
     $this->container->get('entity_field.manager')->clearCachedFieldDefinitions();
-    $node = $this->drupalCreateNode(['type' => 'page']);
+    // The editor may place approved content without administering the catalog.
+    $editor = $this->drupalCreateUser([
+      'access content',
+      'edit own page content',
+      'configure editable page node layout overrides',
+    ]);
+    $this->drupalLogin($editor);
+    $this->drupalGet('admin/config/media/arcgis');
+    $this->assertSession()->statusCodeEquals(403);
+    $node = $this->drupalCreateNode(['type' => 'page', 'uid' => $editor->id()]);
     $this->drupalGet('node/' . $node->id() . '/layout');
     $this->clickLink('Add block');
     $this->clickLink('ArcGIS map or scene');
@@ -174,7 +185,19 @@ final class ArcgisTest extends BrowserTestBase {
     $this->assertSession()->elementNotExists('css', '[data-arcgis-id]');
     $this->submitForm([], 'Save layout');
     $this->drupalGet($node->toUrl());
-    $this->assertSession()->elementExists('css', '[data-arcgis-kind="scene"][data-arcgis-auto="1"]');
+    $figure = 'figure.arcgis-item[data-arcgis-id="' . $id . '"][data-arcgis-kind="scene"][data-arcgis-auto="1"]';
+    $this->assertSession()->elementsCount('css', '[data-arcgis-id]', 1);
+    $this->assertSession()->elementExists('css', $figure . ' > figcaption details summary');
+
+    $role = $this->container->get('entity_type.manager')->getStorage('user_role')->load('anonymous');
+    $this->grantPermissions($role, ['access content']);
+    $this->drupalLogout();
+    $this->drupalGet($node->toUrl());
+    $this->drupalGet($node->toUrl());
+    $this->assertSession()->responseHeaderEquals('X-Drupal-Cache', 'HIT');
+    $this->assertSession()->elementsCount('css', '[data-arcgis-id]', 1);
+    $this->assertSession()->elementExists('css', $figure . ' > figcaption details summary');
+    $this->assertSession()->linkExists('View Vesuvius on ArcGIS Online');
   }
 
   /**
@@ -212,8 +235,9 @@ final class ArcgisTest extends BrowserTestBase {
       'region' => 'content',
     ], 'Save block');
     $this->drupalGet('<front>');
-    $assert->elementExists('css', '[data-arcgis-kind="map"][data-arcgis-auto="0"][data-arcgis-bounds="-118.55,33.9,-118.20,34.2"]');
-    $assert->elementExists('css', '[data-arcgis-kind="scene"][data-arcgis-auto="1"]');
+    $assert->elementsCount('css', '[data-arcgis-id]', 2);
+    $assert->elementExists('css', 'figure.arcgis-item[data-arcgis-kind="map"][data-arcgis-auto="0"][data-arcgis-bounds="-118.55,33.9,-118.20,34.2"]');
+    $assert->elementExists('css', 'figure.arcgis-item[data-arcgis-kind="scene"][data-arcgis-auto="1"]');
     $assert->elementNotExists('css', 'iframe');
     $this->drupalGet('admin/config/media/arcgis');
     $this->submitForm(["items[$map][remove]" => TRUE], 'Save configuration');

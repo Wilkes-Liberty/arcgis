@@ -7,6 +7,7 @@
 
 use Drupal\arcgis\ApprovedItem;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Template\Attribute;
 use Drupal\Core\Url;
 
 /**
@@ -48,6 +49,28 @@ function arcgis_theme(): array {
       ],
     ],
   ];
+}
+
+/**
+ * Implements hook_preprocess_block().
+ */
+function arcgis_preprocess_block(array &$variables): void {
+  if (($variables['content']['#theme'] ?? NULL) !== 'arcgis_item' || !isset($variables['attributes']['data-arcgis-id'])) {
+    return;
+  }
+
+  // Block Layout and Layout Builder move root attributes to the block wrapper.
+  // Keep the viewer, controls and instructions together inside the figure.
+  $attributes = $variables['attributes'];
+  if ($attributes instanceof Attribute) {
+    $attributes = $attributes->toArray();
+  }
+  foreach ($attributes as $key => $value) {
+    if (str_starts_with($key, 'data-arcgis-')) {
+      $variables['content']['#attributes'][$key] = $value;
+      unset($variables['attributes'][$key]);
+    }
+  }
 }
 
 /**
