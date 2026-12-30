@@ -62,9 +62,17 @@ These external examples may change. They are not installed with the module.
 1. Place the map with automatic loading. Use bounds
    `-118.55,33.9,-118.20,34.2`. Place the scene on request. Check the map
    centers near longitude -118.375 and the scene waits for interaction.
+   Then use a fresh browser with both placements on request. Before
+   activation, verify that the viewer makes no third-party requests.
 2. At desktop and 320px widths, check that both controls and credits
    fit. Test zoom, pan, legend, layers and popups. Tab into and out of each view,
-   collapse it with Space or Escape, reopen with Enter and verify focus remains usable.
+   close it with Space or Escape and reopen with Enter. Open **Show legend**
+   and **Show layers** separately. Press Escape in each panel. Check that
+   focus returns to the corresponding button and the view stays open.
+   Use **Home** after zooming to restore the map extent or scene camera.
+   Verify that credits for Esri and the data providers remain available.
+   See [Esri’s attribution guidance](https://developers.arcgis.com/javascript/latest/attribution/)
+   and the [SDK license notes](docs/SITE_HOSTED_SDK.md).
 3. Verify the text, source and status announcements with a screen reader.
    Compare the data alternative with the actual information in each layer.
 4. Disable JavaScript and check the descriptions and source links. Block the
@@ -86,8 +94,11 @@ npx playwright test tests/chrome.spec.cjs --timeout=60000
 ```
 
 Live SDK checks still need an English-language test page containing only the
-two sample placements described above, WebGL, and `ARCGIS_TEST_URL`. No
-browser dependency is shipped.
+two sample placements described above, WebGL and `ARCGIS_TEST_URL`. Leave
+the legend and layer list enabled. The test adds a temporary point layer
+in the browser so you can verify the legend and toggle the layer even
+if the scene contains only terrain. Closing the viewer discards that layer.
+The test makes no edits to the source item. No browser dependency is shipped.
 
 ```sh
 ARCGIS_TEST_URL=https://example.org/test-page npx playwright test tests/viewer.spec.cjs --timeout=150000

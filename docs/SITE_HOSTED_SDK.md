@@ -5,8 +5,12 @@ SDK for JavaScript. Interactive views default to Esri's public CDN. A site
 administrator may instead point the viewer at a copy the site obtained under
 its own Esri license.
 
-**License decision: pending operator review.** Do not treat this note as
-legal advice or as approval to host or redistribute the SDK.
+**Each site must review its own license.** Before hosting a copy, confirm
+that your agreement covers the planned use. Check the current
+[Esri terms](https://developers.arcgis.com/javascript/latest/licensing/)
+and [attribution requirements](https://developers.arcgis.com/javascript/latest/attribution/).
+Keep Esri and data provider credits visible in each map and scene, including
+on narrow screens. This guide grants no hosting or redistribution rights.
 
 ## What Esri's published terms say
 
@@ -80,7 +84,8 @@ The site operator must:
 
 ## Integration for `models_3d_arcgis`
 
-Read one SDK source per page. Do not load a second ArcGIS SDK.
+The [3D Models](https://www.drupal.org/project/models_3d) integration
+shares the SDK with maps and scenes on the page. Do not load a second ArcGIS SDK.
 
 - Config key: `arcgis.settings:sdk_base` (empty means the public CDN).
 - Service: `arcgis.sdk_source` (`\Drupal\arcgis\SdkSource`).
@@ -95,10 +100,9 @@ Read one SDK source per page. Do not load a second ArcGIS SDK.
 Attaching `arcgis/viewer` publishes that payload as `drupalSettings.arcgis`.
 `models_3d_arcgis` already depends on `arcgis/viewer` and shares
 `window.$arcgis`. Call `allowsInteractiveViews()` before attaching another
-scene; reuse `clientSettings()` instead of hard-coding `js.arcgis.com`.
-Do not attach `arcgis/sdk` as a script tag on its own: `assetsPath` must be
-set before `core.js` loads. The viewer script does that, then imports
-`core.js` and map components from `sdkBase`.
+scene. Reuse `clientSettings()` instead of hard-coding `js.arcgis.com`.
+Attach the viewer library so the script can set `assetsPath` before it
+imports `core.js` and map components from `sdkBase`.
 
 ## File integrity
 
@@ -107,7 +111,7 @@ With the public CDN, the browser checks `core.js`,
 hashes in `SdkSource::INTEGRITY`. A changed file does not run. The visitor
 sees the text alternative and source link.
 
-These checks have limits:
+Consider the limits of these checks when choosing where to host the SDK.
 
 - The three files load many more modules, workers, fonts and assets. The
   browser does not verify those.

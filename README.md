@@ -5,6 +5,17 @@ administrator approves the items editors can choose from the catalog.
 Editors need only an approved item and a description. Drupal renders the text alternative and
 source link before JavaScript runs.
 
+## Core compatibility and upgrades
+
+Use a supported Drupal 11 release for new sites. The base module still
+declares compatibility with Drupal 10.3 and later 10.x releases for sites
+in transition. [Drupal 10 has reached end of life](https://www.drupal.org/project/drupal/releases/10.6.24).
+A fresh install on that branch can fail dependency resolution.
+
+Back up the site, run database updates and rebuild caches. Check catalog
+approvals and test a map and a scene as a signed-out visitor. Check the
+description and source link with the viewer disabled. See the [change history](CHANGELOG.md).
+
 ## Site builder walkthrough
 
 With core Help enabled, open **Help → Adding an interactive map or scene**
@@ -89,9 +100,11 @@ distinct.
 
 Save and check the public page. The layout editor keeps the text and link
 without loading an interactive view. On the published page, use Enter
-or Space to open or close a view. Press Escape to close an open view. Use
-arrow keys to pan and plus or minus to zoom. Check the original item when a
-layer is unavailable.
+or Space to open or close a view. Use the arrow keys to pan and plus or
+minus to zoom. **Show legend** explains the symbols and **Show layers**
+lists the layers you can switch on or off. Inside a panel, Escape closes
+the panel and returns focus to its button. Outside the panel, Escape closes
+the viewer. Check the original item when a layer is unavailable.
 
 ## Reuse a map or scene in Media
 
@@ -182,8 +195,8 @@ the viewer's sources. Loading on request delays those connections.
 Handle any required consent separately. The SDK runs in the page's JavaScript context.
 Avoid loading a second ArcGIS SDK on the same page. The viewer
 disables SDK credential prompts and falls back to the item link when it
-detects a conflicting SDK session. Sibling modules such as
-`models_3d_arcgis` should read the `arcgis.sdk_source` service or
+detects a conflicting SDK session. The optional [3D Models](https://www.drupal.org/project/models_3d)
+integration, `models_3d_arcgis`, should read the `arcgis.sdk_source` service or
 `arcgis.settings:sdk_base` so a page loads one SDK. See
 [site-hosted SDK notes](docs/SITE_HOSTED_SDK.md) for license review, CSP,
 workers and assets. The Status report lists the active source.
@@ -200,6 +213,8 @@ build their own accessible presentation.
 Automated checks alone cannot establish accessibility of a map or dataset.
 
 - [Esri SDK documentation](https://developers.arcgis.com/javascript/latest/)
+- [Esri licensing](https://developers.arcgis.com/javascript/latest/licensing/)
+- [Esri attribution requirements](https://developers.arcgis.com/javascript/latest/attribution/)
 - [Third-party SDK license](https://js.arcgis.com/5.1/LICENSE.txt)
 - [Site-hosted SDK and license review](docs/SITE_HOSTED_SDK.md)
 - [Issue queue](https://git.drupalcode.org/project/arcgis/-/work_items)
