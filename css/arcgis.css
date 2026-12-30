@@ -3,6 +3,15 @@
   overflow-wrap: anywhere;
 }
 
+.arcgis-item figcaption > a {
+  display: inline-block;
+}
+
+.arcgis-item figcaption > a,
+.arcgis-item figcaption summary {
+  min-height: 24px;
+}
+
 .arcgis-item .arcgis-item__toggle {
   min-height: 2.75rem;
   margin: 0.75rem 0;
