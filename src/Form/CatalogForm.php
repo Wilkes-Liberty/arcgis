@@ -64,10 +64,22 @@ final class CatalogForm extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $settings = $this->config('arcgis.settings');
-    $policy = PortalBoundary::policyFrom($settings);
+    $active = $this->configFactory()->get('arcgis.settings');
+    $policy = PortalBoundary::policyFrom($active);
     $catalog = $this->catalogItems($settings);
     $form['help'] = [
-      '#markup' => $this->t('Verify each item and its layers while signed out. Check the publisher, terms and accessible alternatives. Place approved items using the ArcGIS block in Block layout or Layout Builder.'),
+      '#markup' => $this->t('<p>Verify each item and its layers while signed out. Check the publisher, terms and accessible alternatives. Place approved items using the ArcGIS block in Block layout or Layout Builder.</p>'),
+    ];
+    $form['guide'] = [
+      '#type' => 'link',
+      '#title' => $this->t('ArcGIS placement guide'),
+      '#url' => Url::fromRoute('arcgis.guide'),
+    ];
+    $form['current'] = [
+      '#type' => 'item',
+      '#title' => $this->t('Current behavior for public Web Maps and Web Scenes'),
+      '#plain_text' => $this->viewerSummary(),
+      '#description' => $this->t('Enterprise items and feature layers use a description and a source link. Inactive items show only the description. Check the portal and item type before restoring approval.'),
     ];
     $form['items'] = [
       '#type' => 'table',
@@ -82,11 +94,12 @@ final class CatalogForm extends ConfigFormBase {
       '#empty' => $this->t('Add your first public item below.'),
     ];
     foreach ($catalog as $id => $entry) {
-      $approved = ApprovedItem::lookup($settings, (string) $id);
+      $approved = ApprovedItem::lookup($active, (string) $id);
       $name = is_array($entry) && isset($entry['name']) ? (string) $entry['name'] : (string) $id;
       $kind = is_array($entry) && isset($entry['kind']) ? (string) $entry['kind'] : '';
-      $portal = $approved['portal'] ?? PortalBoundary::PUBLIC_ORIGIN;
-      $source = $approved['source'] ?? PortalBoundary::sourceUrl((string) $id);
+      // Do not guess a public URL for an inactive Enterprise item.
+      $portal = $approved['portal'] ?? NULL;
+      $source = $approved['source'] ?? NULL;
       $form['items'][$id]['name'] = $source ? [
         '#type' => 'link',
         '#title' => $name,
@@ -97,9 +110,15 @@ final class CatalogForm extends ConfigFormBase {
       $form['items'][$id]['kind'] = [
         '#plain_text' => $this->kindLabel($kind),
       ];
-      $form['items'][$id]['portal'] = [
-        '#plain_text' => PortalBoundary::isPublicPortal($portal) ? $this->t('ArcGIS Online') : $portal,
-      ];
+      if ($portal === NULL) {
+        $portal = in_array($kind, $policy['allowed_kinds'], TRUE)
+          ? $this->t('Inactive. Check the portal and item details.')
+          : $this->t('Inactive. This item type is disabled.');
+      }
+      elseif (PortalBoundary::isPublicPortal($portal)) {
+        $portal = $this->t('ArcGIS Online');
+      }
+      $form['items'][$id]['portal'] = ['#plain_text' => $portal];
       $form['items'][$id]['remove'] = [
         '#type' => 'checkbox',
         '#title' => $this->t('Remove approval for @name (@id)', ['@name' => $name, '@id' => $id]),
@@ -111,7 +130,7 @@ final class CatalogForm extends ConfigFormBase {
       '#type' => 'details',
       '#title' => $this->t('Approve a public item'),
       '#open' => $catalog === [],
-      '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, remove its approval and add the same ID again. Credentials, tokens and unlisted portal addresses are refused.'),
+      '#description' => $this->t('Removing approval leaves the text alternative on existing placements. To update an item, select Remove approval and enter the same ID with its new details before saving. Credentials, tokens and unlisted portal addresses are refused.'),
     ];
     $form['add']['identifier'] = [
       '#type' => 'textfield',
@@ -170,14 +189,14 @@ final class CatalogForm extends ConfigFormBase {
     $form['add']['layer']['capabilities']['query'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Query'),
-      '#description' => $this->t('Allows signed-out visitors to read matching records only. Query is the only permitted operation; editing, downloads and attachments stay refused.'),
+      '#description' => $this->t('Confirm that the provider allows signed-out visitors to read matching records only. Verify that editing, downloads and attachments are disabled at the source.'),
       '#return_value' => 'query',
       '#default_value' => 'query',
     ];
     $form['add']['layer']['max_records'] = [
       '#type' => 'number',
       '#title' => $this->t('Maximum records'),
-      '#description' => $this->t('Maximum number of records a public query may return. Enter an integer from 1 through @max. Values outside this range are refused; the stored bound is applied to signed-out requests.', [
+      '#description' => $this->t('Enter an integer from 1 through @max. Confirm the provider enforces this limit on signed-out requests. Drupal records the limit for review and does not query the layer.', [
         '@max' => LayerContract::MAX_RECORDS_LIMIT,
       ]),
       '#min' => 1,
@@ -193,24 +212,24 @@ final class CatalogForm extends ConfigFormBase {
       '#type' => 'details',
       '#title' => $this->t('Portal boundary'),
       '#open' => TRUE,
-      '#description' => $this->t('Leave the list empty to keep public ArcGIS Online as the only portal. Each additional line must be an HTTPS Enterprise portal root with no credentials, query string or token. Clearing the list immediately isolates those items: lookups stop and only the author text remains. Drupal does not store passwords, tokens or refresh grants. When a portal grant expires, remove the root from this list.'),
+      '#description' => $this->t('Leave the list empty to keep public ArcGIS Online as the only portal. Each additional line must be an HTTPS Enterprise portal root with no credentials, query string or token. Clearing the list hides the links for those items and leaves their descriptions visible. Drupal does not store passwords, tokens or refresh grants. When a portal grant expires, remove the root from this list.'),
     ];
     $form['boundary']['allowed_portals'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Allowed Enterprise portal roots'),
       '#default_value' => implode("\n", $policy['allowed_portals']),
-      '#description' => $this->t('One HTTPS root per line, for example https://gis.example.gov/portal. Named org sites and arbitrary hosts are refused until listed here.'),
+      '#description' => $this->t('Enter one HTTPS root per line, such as https://gis.example.org/portal. Save the list before approving items from a new portal.'),
     ];
     $form['boundary']['allowed_kinds'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Item types this site may approve'),
-      '#description' => $this->t('Web Maps and Web Scenes are the default. Feature layers stay fail-closed until checked. Dashboards, StoryMaps and applications cannot be enabled.'),
+      '#description' => $this->t('Choose at least one type. Clearing a type hides its existing source links and viewers until you select it again. To stop all interactive views, clear Enable interactive views below.'),
       '#tree' => TRUE,
     ];
     $kind_help = [
       SupportedTypes::MAP => $this->t('Public 2D Web Maps. This type is enabled by default.'),
       SupportedTypes::SCENE => $this->t('Public 3D Web Scenes. This type is enabled by default.'),
-      SupportedTypes::FEATURE_LAYER => $this->t('Query-only public layers. Stay fail-closed until checked and never load the interactive SDK.'),
+      SupportedTypes::FEATURE_LAYER => $this->t('Choose this only for public, read-only layers. Visitors get a description, credit and source link.'),
     ];
     foreach ([
       SupportedTypes::MAP => $this->t('Web Map'),
@@ -228,14 +247,14 @@ final class CatalogForm extends ConfigFormBase {
     $form['policy'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Display settings'),
-      '#description' => $this->t('Interactive views contact Esri and layer providers unless you host the Maps SDK on this site. These settings apply across the site.'),
+      '#description' => $this->t('Interactive views may contact map and layer providers even when this site hosts the Maps SDK. These settings apply across the site.'),
     ];
     $form['policy']['sdk_base'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Site-hosted Maps SDK'),
       '#default_value' => $settings->get('sdk_base') ?? '',
       '#maxlength' => 2048,
-      '#description' => $this->t('Leave empty to load Esri 5.1 files from js.arcgis.com. To keep the SDK on this host, enter a root-relative path such as /libraries/arcgis-js-api/5.1, a public files URI, or an HTTPS base that you host. The folder must contain core.js. This module never redistributes the SDK; you supply a copy under your Esri license. If the files are missing, the text alternative and source link stay visible and the public CDN is not used. Sibling modules such as 3D Models ArcGIS should read arcgis.sdk_source so a page loads one SDK. See the site-hosted SDK notes for CSP, workers and assets.'),
+      '#description' => $this->t('Leave empty to load Esri @version files from js.arcgis.com. For a licensed copy you host, enter a path such as /libraries/arcgis-js-api/@version, a public files URI or an HTTPS base URL without credentials. The folder must contain core.js, map components, workers, styles and assets. If the files are unavailable, the description and source link remain without switching to the public CDN.', ['@version' => SdkSource::VERSION]),
     ];
     $help = [
       'interactive' => $this->t('Allow visitors to explore maps and scenes. Clear this to show only the description and source link.'),
@@ -254,10 +273,39 @@ final class CatalogForm extends ConfigFormBase {
         '#type' => 'checkbox',
         '#title' => $title,
         '#description' => $help[$key],
-        '#default_value' => $settings->get($key) ?? $display[$key],
+        '#default_value' => $active->get($key) ?? $display[$key],
       ];
     }
+    foreach (['boundary' => ['allowed_portals', 'allowed_kinds'], 'policy' => ['sdk_base', ...array_keys($display)]] as $section => $keys) {
+      foreach ($keys as $key) {
+        if ($active->hasOverrides($key)) {
+          $form[$section][$key]['#disabled'] = TRUE;
+          $form[$section][$key]['#description'] = $this->t('Managed outside this form. Contact your site administrator to change this setting.');
+        }
+      }
+    }
+    if ($active->hasOverrides('sdk_base')) {
+      // The effective URL may be specific to the deployment.
+      $form['policy']['sdk_base']['#default_value'] = '';
+    }
     return parent::buildForm($form, $form_state);
+  }
+
+  /**
+   * Describes the saved viewer setting without contacting any provider.
+   */
+  private function viewerSummary(): TranslatableMarkup {
+    $active = $this->configFactory()->get('arcgis.settings');
+    if (!$active->get('interactive')) {
+      return $this->t('Descriptions and source links only. Interactive views are off.');
+    }
+    if (!$this->sdkSource->allowsInteractiveViews()) {
+      return $this->t('Descriptions and source links only. The server cannot read core.js at the configured path.');
+    }
+    $source = $this->sdkSource->usesCdn() ? $this->t('the public Esri CDN') : $this->t('the configured SDK location');
+    return $active->get('autoload')
+      ? $this->t('By default, interactive views load automatically from @source. A block can change when its viewer loads.', ['@source' => $source])
+      : $this->t('By default, interactive views load from @source when visitors request them. A block can change when its viewer loads.', ['@source' => $source]);
   }
 
   /**
@@ -272,7 +320,7 @@ final class CatalogForm extends ConfigFormBase {
     $form_state->setValue('allowed_portals', $portals['roots']);
     $kinds = array_values(array_filter((array) $form_state->getValue('allowed_kinds')));
     if (!in_array(SupportedTypes::MAP, $kinds, TRUE) && !in_array(SupportedTypes::SCENE, $kinds, TRUE) && !in_array(SupportedTypes::FEATURE_LAYER, $kinds, TRUE)) {
-      $kinds = [SupportedTypes::MAP, SupportedTypes::SCENE];
+      $form_state->setErrorByName('allowed_kinds][map', $this->t('Select at least one item type.'));
     }
     foreach ($kinds as $kind) {
       if (!SupportedTypes::isCatalogKind((string) $kind)) {
@@ -334,7 +382,6 @@ final class CatalogForm extends ConfigFormBase {
     $id = (string) $form_state->getValue('identifier');
     $kind = (string) $form_state->getValue('kind');
     $kinds = $form_state->getValue('allowed_kinds');
-    $portals = $form_state->getValue('allowed_portals');
     if ($id !== '' && PortalBoundary::isPublicItemId($id) && SupportedTypes::isAllowedKind($kind, $kinds)) {
       $row = [
         'name' => $form_state->getValue('name'),
@@ -349,12 +396,17 @@ final class CatalogForm extends ConfigFormBase {
       }
       $catalog[$id] = $row;
     }
-    foreach (['interactive', 'autoload', 'legend', 'layers'] as $key) {
-      $config->set($key, (bool) $form_state->getValue($key));
+    $active = $this->configFactory()->get('arcgis.settings');
+    foreach (array_keys($this->displayDefaults()) as $key) {
+      if (!$active->hasOverrides($key)) {
+        $config->set($key, (bool) $form_state->getValue($key));
+      }
     }
-    $config->set('sdk_base', (string) $form_state->getValue('sdk_base'));
-    $config->set('allowed_portals', $portals);
-    $config->set('allowed_kinds', $kinds);
+    foreach (['sdk_base', 'allowed_portals', 'allowed_kinds'] as $key) {
+      if (!$active->hasOverrides($key)) {
+        $config->set($key, $form_state->getValue($key));
+      }
+    }
     $config->set('catalog', $catalog)->save();
     parent::submitForm($form, $form_state);
   }

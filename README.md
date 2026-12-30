@@ -36,6 +36,31 @@ Enable core Block for site regions or Layout Builder for page placements.
    legend and layer list. By default, the viewer waits for the visitor to open it.
 5. Export the site configuration if approvals are managed through deployment.
 
+### Check the active settings
+
+Open **Configuration → Media → ArcGIS** (`/admin/config/media/arcgis`)
+or choose **Configure** on **Extend**. The summary describes the current
+default for public maps and scenes. A block can override the loading
+preference. Clearing **Enable interactive views** turns off the interactive
+viewer site-wide while keeping approved source links and descriptions.
+The legend and layer list are on by default. Test the result while signed
+out, including any layer providers that the browser contacts.
+
+Save a new HTTPS portal root before selecting it for an item. At least
+one item type must stay selected. Removing a portal or clearing a type
+marks affected items **Inactive**. They keep their descriptions and lose
+their source links. Adding the portal or type again can reactivate those
+items. Remove an approval to keep an item off the site.
+
+Enterprise items and feature layers use descriptions and links only.
+For a feature layer, verify the public fields, query-only access, limit
+of 1 to 2,000 records per query and attribution at the source. Drupal
+records those decisions and leaves enforcement to the provider.
+
+Deployment overrides take precedence. The form marks managed viewer
+and portal settings as read-only. Saving other settings preserves the
+underlying configuration. Recheck the summary after deployment.
+
 ### Remove an approval
 
 Compare the **Item ID** in the approved items table with the ID on the

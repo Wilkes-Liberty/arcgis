@@ -42,7 +42,7 @@ final class SettingsFormUxTest extends BrowserTestBase {
     foreach ([
       'map' => ['Web Map', 'Public 2D Web Maps'],
       'scene' => ['Web Scene', 'Public 3D Web Scenes'],
-      'feature_layer' => ['Feature layer (opt in)', 'Stay fail-closed until checked'],
+      'feature_layer' => ['Feature layer (opt in)', 'public, read-only layers'],
     ] as $kind => [$label, $description]) {
       $this->assertVisibleLabel("allowed_kinds[$kind]", $label);
       $kind_id = $assert->fieldExists("allowed_kinds[$kind]")->getAttribute('id');
@@ -60,7 +60,7 @@ final class SettingsFormUxTest extends BrowserTestBase {
 
     $this->assertVisibleLabel('sdk_base', 'Site-hosted Maps SDK');
     $sdk_id = $assert->fieldExists('sdk_base')->getAttribute('id');
-    $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'Leave empty to load Esri 5.1 files from js.arcgis.com');
+    $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'Leave empty to load Esri 5.1.27 files from js.arcgis.com');
     $assert->elementTextContains('css', '#' . $sdk_id . '--description', 'The folder must contain core.js');
   }
 

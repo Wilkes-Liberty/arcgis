@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+Administrators can check the active viewer settings and open the placement
+guide from the catalog. Inactive Enterprise items no longer link to the
+public portal. Clearing every item type prompts the administrator to choose
+one. Settings managed outside the form remain read-only.
+
 The placement guide now explains when to use a static Media display or
 an interactive block. Editors with access can open the Media collection
 and review embedded frames in
