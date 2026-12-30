@@ -86,10 +86,16 @@ the link. The viewer returns if the site allows interactive views.
 
 ## Place a map or scene
 
-In **Structure → Block layout** or **Layout Builder**, choose **ArcGIS map
-or scene**. Select the approved item. Explain the main patterns in plain
-language and provide an equivalent table or download nearby. Keep the item
-name meaningful when several maps appear on one page.
+Editors with permission to configure a page layout can place approved
+items without managing the catalog. If the site restricts which blocks
+appear in Layout Builder, allow **ArcGIS map or scene** (`arcgis_item`)
+in the **Maps** category for the relevant content type.
+
+In **Layout Builder**, select **Add block**. For a site region, go to
+**Structure → Block layout** and select **Place block**. Choose **ArcGIS
+map or scene** and select the approved item. Explain the main patterns in
+plain language and provide an equivalent table or download nearby. Keep
+the item name meaningful when several maps appear on one page.
 
 Choose the site default, automatic loading or loading on request. Disabling
 the viewer at site level overrides all three choices. For a 2D map, enter
@@ -99,12 +105,14 @@ picker shows the full ArcGIS Online ID so two items with the same name stay
 distinct.
 
 Save and check the public page. The layout editor keeps the text and link
-without loading an interactive view. On the published page, use Enter
-or Space to open or close a view. Use the arrow keys to pan and plus or
-minus to zoom. **Show legend** explains the symbols and **Show layers**
-lists the layers you can switch on or off. Inside a panel, Escape closes
-the panel and returns focus to its button. Outside the panel, Escape closes
-the viewer. Check the original item when a layer is unavailable.
+without loading an interactive view. On the published page, check that
+**How to explore this view** appears with the description for each
+interactive item. Use Enter or Space to open or close a view. Use the
+arrow keys to pan and plus or minus to zoom. **Show legend** explains
+the symbols and **Show layers** lists the layers you can switch on or off.
+Inside a panel, Escape closes the panel and returns focus to its button.
+Outside the panel, Escape closes the viewer. Check the original item when
+a layer is unavailable.
 
 ## Reuse a map or scene in Media
 
