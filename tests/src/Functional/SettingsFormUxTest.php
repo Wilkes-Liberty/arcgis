@@ -54,7 +54,10 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $query_id = $assert->fieldExists('layer[capabilities][query]')->getAttribute('id');
     $assert->elementTextContains('css', '#' . $query_id . '--description', 'signed-out visitors to read matching records only');
     $this->assertVisibleLabel('layer[max_records]', 'Maximum records');
-    $max_id = $assert->fieldExists('layer[max_records]')->getAttribute('id');
+    $max_field = $assert->fieldExists('layer[max_records]');
+    $max_id = $max_field->getAttribute('id');
+    $this->assertSame('1', $max_field->getAttribute('min'));
+    $this->assertSame('2000', $max_field->getAttribute('max'));
     $assert->elementTextContains('css', '#' . $max_id . '--description', 'integer from 1 through 2000');
     $assert->elementTextContains('css', '#' . $max_id . '--description', 'signed-out requests');
 
@@ -144,8 +147,48 @@ final class SettingsFormUxTest extends BrowserTestBase {
     $assert->elementExists('css', '.messages--error a[href="#edit-layer-attribution"]');
     $assert->pageTextContains('comma-separated public field names');
     $assert->pageTextContains('Enable Query');
-    $assert->pageTextContains('must be higher than or equal to 1');
+    $assert->pageTextContains('between 1 and 2000 records');
     $assert->pageTextContains('plain-text attribution');
+
+    $this->drupalGet($path);
+    $this->submitForm([
+      'identifier' => '0123456789abcdef0123456789abcdef',
+      'name' => 'Trail layer',
+      'kind' => 'feature_layer',
+      'allowed_kinds[map]' => 'map',
+      'allowed_kinds[scene]' => 'scene',
+      'allowed_kinds[feature_layer]' => 'feature_layer',
+      'layer[fields]' => 'name, status',
+      'layer[capabilities][query]' => 'query',
+      'layer[max_records]' => '2001',
+      'layer[attribution]' => 'County trails',
+    ], 'Save configuration');
+    $assert->elementExists('css', '.messages--error a[href="#edit-layer-max-records"]');
+    $assert->pageTextContains('between 1 and 2000 records');
+  }
+
+  /**
+   * In-range record limits still save on the settings form.
+   */
+  public function testSettingsFormSavesInRangeRecordLimit(): void {
+    $this->drupalLogin($this->drupalCreateUser(['administer arcgis']));
+    $this->drupalGet('admin/config/media/arcgis');
+    $this->submitForm([
+      'identifier' => '0123456789abcdef0123456789abcdef',
+      'name' => 'Trail layer',
+      'kind' => 'feature_layer',
+      'allowed_kinds[map]' => 'map',
+      'allowed_kinds[scene]' => 'scene',
+      'allowed_kinds[feature_layer]' => 'feature_layer',
+      'layer[fields]' => 'name, status',
+      'layer[capabilities][query]' => 'query',
+      'layer[max_records]' => '2000',
+      'layer[attribution]' => 'County trails',
+    ], 'Save configuration');
+    $this->assertSession()->pageTextContains('The configuration options have been saved.');
+    $this->container->get('config.factory')->reset('arcgis.settings');
+    $saved = $this->config('arcgis.settings')->get('catalog')['0123456789abcdef0123456789abcdef'];
+    $this->assertSame(2000, $saved['max_records']);
   }
 
   /**

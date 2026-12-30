@@ -199,8 +199,13 @@ final class CatalogForm extends ConfigFormBase {
       '#description' => $this->t('Enter an integer from 1 through @max. Confirm the provider enforces this limit on signed-out requests. Drupal records the limit for review and does not query the layer.', [
         '@max' => LayerContract::MAX_RECORDS_LIMIT,
       ]),
-      '#min' => 1,
-      '#max' => LayerContract::MAX_RECORDS_LIMIT,
+      // Keep the browser range on the input. Core number validation records
+      // its own min/max error first, and Form API ignores a later named error
+      // for the same field. Range checks stay in validateFeatureLayer().
+      '#attributes' => [
+        'min' => 1,
+        'max' => LayerContract::MAX_RECORDS_LIMIT,
+      ],
       '#default_value' => 200,
     ];
     $form['add']['layer']['attribution'] = [
