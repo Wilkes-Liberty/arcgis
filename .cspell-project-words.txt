@@ -10,11 +10,13 @@ arcgis
 BASEGEODCRS
 BASEGEOGCRS
 Basenames
+basemaps
 Cerda
 cityparks
 COMPD
 COMPOUNDCRS
 Cversion
+dgst
 EDATUM
 ENGCRS
 ENGINEERINGDATUM
@@ -35,6 +37,7 @@ PROJCRS
 PROJCS
 Reapproving
 reimports
+sendero
 shapefile
 storymap
 Vcount

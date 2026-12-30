@@ -44,3 +44,13 @@ phpstan:
         tar xzf "$types/tests.tar.gz" --strip-components=1 -C "$types/tests"
         printf '    - %s/tests/src/Framework/Attributes\n' "$types" >> phpstan.neon
       fi
+      # Check the Drupal 11 requirements API alongside the Drupal 10 fallback.
+      for type in Hook/Attribute/LegacyRequirementsHook Extension/Requirement/RequirementSeverity; do
+        if test ! -f "$CI_PROJECT_DIR/$_WEB_ROOT/core/lib/Drupal/Core/$type.php"; then
+          mkdir -p "$types/requirements"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/drupal/core/11.5.1/lib/Drupal/Core/$type.php" -o "$types/requirements/$(basename "$type").php"
+        fi
+      done
+      if test -d "$types/requirements"; then
+        printf '    - %s/requirements\n' "$types" >> phpstan.neon
+      fi
