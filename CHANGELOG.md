@@ -1,11 +1,36 @@
 # ArcGIS changes
 
-## Unreleased
+## 1.0.0
+
+Place approved public [ArcGIS Online](https://www.arcgis.com/) maps and
+scenes in Drupal blocks. Each placement keeps its text alternative and
+source link when the viewer cannot load. The viewer waits for activation
+by default. Sites can opt into automatic loading. Enterprise items and
+feature layers remain link-only.
+
+The legend and layer list buttons now announce which panel they open or
+close. With focus in an open panel, Escape closes that panel first and
+returns focus to its button. Press Escape again to close the viewer.
+
+Run database updates and rebuild caches. Sites upgrading from beta4 need
+no new configuration or permissions. On earlier versions, review the
+catalog and [SDK settings](README.md#external-services-and-scope).
+The module still uses the 5.1.27 SDK by default and does not bundle it.
+Review each item's data, access, [licensing and attribution](docs/SITE_HOSTED_SDK.md)
+before enabling interactive views.
+
+## [1.0.0-beta4](https://www.drupal.org/project/arcgis/releases/1.0.0-beta4)
+
+Released 2026-12-29.
 
 Administrators can check the active viewer settings and open the placement
 guide from the catalog. Inactive Enterprise items no longer link to the
 public portal. Clearing every item type prompts the administrator to choose
 one. Settings managed outside the form remain read-only.
+
+## [1.0.0-beta3](https://www.drupal.org/project/arcgis/releases/1.0.0-beta3)
+
+Released 2026-12-29.
 
 The placement guide now explains when to use a static Media display or
 an interactive block. Editors with access can open the Media collection
@@ -46,11 +71,12 @@ for JavaScript 5.1 copy. The field defaults to empty, which keeps the public
 CDN. A configured path never falls back to js.arcgis.com if the files are
 missing. The module still does not redistribute the SDK. Rebuild caches and
 run database updates so the empty default is stored. See
-[docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md). The license decision is
-pending operator review.
+[docs/SITE_HOSTED_SDK.md](docs/SITE_HOSTED_SDK.md). Each site must review its license before
+hosting an SDK copy.
 
 The `arcgis/viewer` library publishes the resolved source so sibling modules
-such as `models_3d_arcgis` share one SDK per page. Decoupled clients read the
+such as [3D Models](https://www.drupal.org/project/models_3d) can share
+one SDK per page. Decoupled clients read the
 same payload from `GET /arcgis/items/{identifier}` under `viewer.sdk`.
 
 ### Settings form and Help

@@ -147,6 +147,11 @@
     // A control inside the viewer may already have handled Escape.
     onEscape = (event) => {
       if (event.key === 'Escape' && !event.defaultPrevented && active) {
+        // Let the SDK close its open panel before closing the whole view.
+        const panel = event
+          .composedPath()
+          .find((node) => node.tagName === 'ARCGIS-EXPAND' && node.expanded);
+        if (panel) return;
         event.preventDefault();
         collapse();
         button.focus();
@@ -191,10 +196,16 @@
         add('arcgis-zoom', 'top-left');
         const home = add('arcgis-home', 'top-left');
         if (data.arcgisLegend === '1') {
-          add('arcgis-legend', '', add('arcgis-expand', 'top-right'));
+          const legend = add('arcgis-expand', 'top-right');
+          legend.setAttribute('expand-tooltip', Drupal.t('Show legend'));
+          legend.setAttribute('collapse-tooltip', Drupal.t('Hide legend'));
+          add('arcgis-legend', '', legend);
         }
         if (data.arcgisLayers === '1') {
-          add('arcgis-layer-list', '', add('arcgis-expand', 'top-right'));
+          const layers = add('arcgis-expand', 'top-right');
+          layers.setAttribute('expand-tooltip', Drupal.t('Show layers'));
+          layers.setAttribute('collapse-tooltip', Drupal.t('Hide layers'));
+          add('arcgis-layer-list', '', layers);
         }
         view.addEventListener(
           'arcgisViewReadyChange',
@@ -324,7 +335,7 @@
     attach(context) {
       once('arcgis-view', placements(context)).forEach(enhance);
     },
-    detach(context, settings, trigger) {
+    detach(context, behaviorSettings, trigger) {
       if (trigger === 'unload') {
         once.remove('arcgis-view', placements(context)).forEach((figure) => {
           cleanups.get(figure)?.();
