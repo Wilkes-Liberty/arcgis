@@ -104,6 +104,20 @@ final class AuditTest extends KernelTestBase {
       ->select('audit_chain_log', 'a')
       ->condition('channel', 'arcgis')
       ->countQuery()->execute()->fetchField());
+    // Build the ordinary placement again after removing the optional module.
+    $this->config('arcgis.settings')->set('interactive', TRUE)->save();
+    $block = $this->container->get('plugin.manager.block')->createInstance('arcgis_item', [
+      'portal_id' => $key,
+      'alternative' => 'Follow the river trail.',
+    ]);
+    $build = $block->build();
+    $this->assertSame($key, $build['#attributes']['data-arcgis-id']);
+    $this->assertContains('arcgis/viewer', $build['#attached']['library']);
+    $this->config('arcgis.settings')->set('catalog', [])->save();
+    $withdrawn = $block->build();
+    $this->assertSame('Follow the river trail.', $withdrawn['#plain_text']);
+    $this->assertArrayNotHasKey('#source', $withdrawn);
+    $this->assertArrayNotHasKey('#attached', $withdrawn);
   }
 
 }

@@ -101,7 +101,11 @@ need it. Enable [Tour](https://www.drupal.org/project/tour) for a walkthrough of
 Decoupled clients can request `GET /arcgis/items/{identifier}` after
 receiving **View approved ArcGIS item data**. The endpoint returns one
 currently approved item's ID, name, kind and source link, plus site viewer
-policy and the resolved Maps SDK source. It does not include draft Media,
+policy and the resolved Maps SDK source. For approved Enterprise items
+and feature layers, both interactive loading and automatic loading are off.
+An approved feature layer includes its plain-text attribution in the response
+and in the Drupal caption. Removing approval hides the credit and source link.
+The response does not include draft Media,
 page or layer attributes, and does not fetch content from ArcGIS. Responses
 are invalidated when the catalog or site settings change. Unknown and
 withdrawn items return 404. Clients still need to provide the editorial

@@ -147,8 +147,15 @@ final class ApprovedItemWorkflowTest extends KernelTestBase {
     $settings->set('catalog', [self::MAP => ['name' => 'Coastal terrain', 'kind' => 'scene']])->save();
     self::assertSame(200, $controller->get(self::MAP)->getStatusCode());
 
+    $settings->set('sdk_base', 'https://maps.example.gov/sdk/5.1')->save();
+    $custom = $controller->get(self::MAP);
+    self::assertSame(200, $custom->getStatusCode());
+    $remote = json_decode((string) $custom->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    self::assertSame('https://maps.example.gov/sdk/5.1/', $remote['viewer']['sdk']['sdkBase']);
+
     $settings->set('sdk_base', '/libraries/missing-sdk-476e')->save();
     $local = json_decode((string) $controller->get(self::MAP)->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    self::assertFalse($local['viewer']['interactive']);
     self::assertFalse($local['viewer']['sdk']['usesCdn']);
     self::assertFalse($local['viewer']['sdk']['available']);
     self::assertStringNotContainsString('js.arcgis.com', $local['viewer']['sdk']['sdkBase']);

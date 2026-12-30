@@ -465,6 +465,12 @@ final class ArcgisTest extends BrowserTestBase {
     $this->drupalGet('<front>');
     $assert->pageTextContains('Named public trail segments.');
     $assert->linkExists('View Trail layer on ArcGIS Online');
+    $assert->pageTextContains('County trails');
+    $this->config('arcgis.settings')->set('catalog', [])->save();
+    $this->drupalGet('<front>');
+    $assert->pageTextContains('Named public trail segments.');
+    $assert->linkNotExists('View Trail layer on ArcGIS Online');
+    $assert->pageTextNotContains('County trails');
     $assert->elementNotExists('css', '[data-arcgis-id]');
     $assert->elementNotExists('css', 'iframe');
   }

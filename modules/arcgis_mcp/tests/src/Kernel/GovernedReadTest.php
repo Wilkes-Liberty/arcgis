@@ -106,10 +106,34 @@ final class GovernedReadTest extends KernelTestBase {
     $map->execute();
     $this->assertTrue($map->getResultStatus());
     $this->assertSame('map', $map->getResult()->getContextValues()['kind']);
-    $this->config('arcgis.settings')->set('catalog', [])->save();
+    // Site approval of a static link cannot expand this public map tool.
+    $portal = 'https://portal.example.org/enterprise';
+    $settings = $this->config('arcgis.settings');
+    $settings->set('allowed_portals', [$portal])
+      ->set('allowed_kinds', ['map', 'scene', 'feature_layer'])
+      ->set('catalog', [
+        $inputs['item_id'] => ['name' => 'Regional trail', 'kind' => 'scene', 'portal' => $portal],
+        $mapId => [
+          'name' => 'Trails',
+          'kind' => 'feature_layer',
+          'fields' => ['name'],
+          'capabilities' => ['query'],
+          'max_records' => 200,
+          'attribution' => 'County trails',
+        ],
+      ])->save();
+    $enterprise = $this->tool($inputs)->execute();
+    $layer = $this->tool(['item_id' => $mapId])->execute();
+    $this->assertSame([FALSE, FALSE], [$enterprise->getResultStatus(), $layer->getResultStatus()]);
+    $this->assertEmpty($enterprise->getResult()->getContextValues());
+    $this->assertEmpty($layer->getResult()->getContextValues());
+    $settings->set('catalog', [])->save();
     $this->assertFalse($this->tool($inputs)->execute()->getResultStatus());
+    $this->assertFalse($this->tool(['item_id' => $mapId])->execute()->getResultStatus());
+    $settings->set('catalog', [$mapId => ['name' => 'Trails', 'kind' => 'map']])->save();
     $role->revokePermission('use arcgis mcp')->save();
     $this->denied($inputs);
+    $this->denied(['item_id' => $mapId]);
     $role->grantPermission('use arcgis mcp')->save();
     $profiles = $this->container->get('entity_type.manager')->getStorage('mcp_policy_profile');
     $policy = $this->config('mcp_sentinel.mcp_policy_profile.default');
@@ -123,6 +147,22 @@ final class GovernedReadTest extends KernelTestBase {
     $this->config('mcp_sentinel.settings')->set('audit_enabled', TRUE)->save();
     $account->setAccount(new AnonymousUserSession());
     $this->denied($inputs);
+    $stack->pop();
+    $this->assertTrue($this->container->get('module_installer')->uninstall(['arcgis_mcp']));
+    // Build the ordinary placement again after removing the optional module.
+    $this->config('arcgis.settings')->set('interactive', TRUE)->save();
+    $block = $this->container->get('plugin.manager.block')->createInstance('arcgis_item', [
+      'portal_id' => $mapId,
+      'alternative' => 'Follow the river trail.',
+    ]);
+    $build = $block->build();
+    $this->assertSame($mapId, $build['#attributes']['data-arcgis-id']);
+    $this->assertContains('arcgis/viewer', $build['#attached']['library']);
+    $this->config('arcgis.settings')->set('catalog', [])->save();
+    $withdrawn = $block->build();
+    $this->assertSame('Follow the river trail.', $withdrawn['#plain_text']);
+    $this->assertArrayNotHasKey('#source', $withdrawn);
+    $this->assertArrayNotHasKey('#attached', $withdrawn);
   }
 
   /**
