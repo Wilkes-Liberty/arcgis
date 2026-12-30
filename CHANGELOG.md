@@ -8,9 +8,11 @@ source link when the viewer cannot load. The viewer waits for activation
 by default. Sites can opt into automatic loading. Enterprise items and
 feature layers remain link-only.
 
-The legend and layer list buttons now announce which panel they open or
-close. With focus in an open panel, Escape closes that panel first and
-returns focus to its button. Press Escape again to close the viewer.
+The source link and help summary now have a minimum height of 24 pixels
+so they are easier to tap on small screens. The legend and layer list
+buttons announce which panel they open or close. With focus inside a
+panel, Escape closes it and returns focus to its button. Press Escape
+again to close the viewer.
 
 Run database updates and rebuild caches. Sites upgrading from beta4 need
 no new configuration or permissions. On earlier versions, review the
