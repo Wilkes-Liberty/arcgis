@@ -33,6 +33,44 @@ final class ArcgisTest extends BrowserTestBase {
   protected $defaultTheme = 'stark';
 
   /**
+   * Opens only the tools allowed for the current editor.
+   */
+  public function testOptionalEditorGuide(): void {
+    $available = $this->container->get('extension.list.module');
+    foreach (['visualizations', 'content_doctor'] as $module) {
+      if (!$available->exists($module)) {
+        $this->markTestSkipped('Requires Visualizations and Content Doctor.');
+      }
+    }
+    $this->container->get('module_installer')->install([
+      'media_library', 'ckeditor5', 'arcgis_media', 'content_doctor',
+    ]);
+    $this->drupalPlaceBlock('system_main_block');
+    $path = 'admin/content/arcgis/guide';
+    $permissions = ['access content', 'access arcgis author guide'];
+    $this->drupalLogin($this->drupalCreateUser($permissions));
+    $this->drupalGet($path);
+    $assert = $this->assertSession();
+    $assert->statusCodeEquals(200);
+    $assert->linkNotExists('Browse Media');
+    $assert->linkNotExists('Review embedded frames');
+    $assert->pageTextContains('ArcGIS text and source');
+
+    $this->drupalLogin($this->drupalCreateUser([
+      ...$permissions, 'access media overview', 'review content doctor findings',
+    ]));
+    $this->drupalGet($path);
+    $assert->pageTextContains('Use the Media Library button');
+    $this->clickLink('Browse Media');
+    $assert->statusCodeEquals(200);
+    $this->drupalGet($path);
+    $this->clickLink('Review embedded frames');
+    $assert->statusCodeEquals(200);
+    $assert->fieldValueEquals('rule', 'iframe');
+    $assert->elementNotExists('css', 'iframe');
+  }
+
+  /**
    * Exercises site defaults and revocation of an existing placement.
    */
   public function testApproval(): void {
@@ -204,6 +242,8 @@ final class ArcgisTest extends BrowserTestBase {
     $assert->pageTextContains('Choose when the view loads');
     $assert->pageTextContains('Review a replacement before publishing');
     $assert->elementExists('css', '#arcgis-guide-consent');
+    $assert->linkNotExists('Browse Media');
+    $assert->linkNotExists('Review embedded frames');
     $this->drupalGet('admin/help/topic/arcgis.setup');
     if ($this->getSession()->getStatusCode() === 200) {
       $assert->pageTextContains('Two items can have the same name');
@@ -465,6 +505,12 @@ final class ArcgisTest extends BrowserTestBase {
     $this->drupalGet('<front>');
     $assert->pageTextContains('Named public trail segments.');
     $assert->linkExists('View Trail layer on ArcGIS Online');
+    $assert->pageTextContains('County trails');
+    $this->config('arcgis.settings')->set('catalog', [])->save();
+    $this->drupalGet('<front>');
+    $assert->pageTextContains('Named public trail segments.');
+    $assert->linkNotExists('View Trail layer on ArcGIS Online');
+    $assert->pageTextNotContains('County trails');
     $assert->elementNotExists('css', '[data-arcgis-id]');
     $assert->elementNotExists('css', 'iframe');
   }

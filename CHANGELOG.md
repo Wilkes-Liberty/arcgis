@@ -1,5 +1,18 @@
 # ArcGIS changes
 
+## Unreleased
+
+The placement guide now explains when to use a static Media display or
+an interactive block. Editors with access can open the Media collection
+and review embedded frames in
+[Content Doctor](https://www.drupal.org/project/content_doctor). Both
+integrations are optional.
+
+Static items retain their approved links and credits without requesting
+the interactive viewer. The data endpoint respects the configured SDK
+location. The optional lookup tool returns only public Web Maps and Web
+Scenes.
+
 ## 1.0.0-beta2
 
 Released 2026-12-29.

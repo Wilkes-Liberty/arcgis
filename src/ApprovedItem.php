@@ -15,7 +15,7 @@ final class ApprovedItem {
   /**
    * Looks up a current, supported catalog entry.
    *
-   * @return array{id: string, name: string, kind: string, source: string, portal: string}|null
+   * @return array{id: string, name: string, kind: string, source: string, portal: string, attribution?: string}|null
    *   The approved item data, or NULL when no approval applies.
    */
   public static function lookup(ConfigBase $policy, string $id): ?array {
@@ -36,13 +36,17 @@ final class ApprovedItem {
     if ($source === NULL) {
       return NULL;
     }
-    return [
+    $item = [
       'id' => $id,
       'name' => $fields['name'],
       'kind' => $fields['kind'],
       'source' => $source,
       'portal' => $fields['portal'],
     ];
+    if (isset($fields['attribution'])) {
+      $item['attribution'] = $fields['attribution'];
+    }
+    return $item;
   }
 
   /**
@@ -71,7 +75,7 @@ final class ApprovedItem {
    *
    * @param \Drupal\Core\Config\ConfigBase $policy
    *   Current ArcGIS policy.
-   * @param array{id: string, name: string, kind: string, source: string, portal: string}|null $entry
+   * @param array{id: string, name: string, kind: string, source: string, portal: string, attribution?: string}|null $entry
    *   An already approved item, if one applies.
    * @param string $alternative
    *   Plain text supplied by the author.
@@ -94,6 +98,7 @@ final class ApprovedItem {
       '#alternative' => $alternative,
       '#source' => $entry['source'],
       '#portal' => $entry['portal'],
+      '#attribution' => $entry['attribution'] ?? NULL,
       '#cache' => $cache,
     ];
   }

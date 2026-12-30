@@ -7,6 +7,9 @@
 <figure{{ attributes.addClass('arcgis-item') }}>
   <figcaption>
     <p>{{ alternative }}</p>
+    {% if attribution is not null %}
+      <p class="arcgis-item__credit">{{ attribution }}</p>
+    {% endif %}
     {% if portal and portal != 'https://www.arcgis.com' %}
       <a href="{{ source }}">{{ 'View @name on the approved portal'|t({'@name': name}) }}</a>
     {% else %}

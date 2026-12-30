@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\arcgis\Kernel;
 
 use Drupal\arcgis\ApprovedItem;
+use Drupal\arcgis\Controller\ItemData;
 use Drupal\arcgis\LayerContract;
 use Drupal\arcgis\PortalBoundary;
 use Drupal\arcgis\SupportedTypes;
@@ -47,7 +48,12 @@ final class PortalIsolationTest extends KernelTestBase {
     self::assertSame([], PortalBoundary::policyFrom($settings)['allowed_portals']);
     self::assertNull(ApprovedItem::lookup($settings, self::MAP));
 
+    $controller = ItemData::create($this->container);
+    self::assertSame(404, $controller->get(self::MAP)->getStatusCode());
+    // Even a valid SDK source cannot approve an item from the same root.
+    $settings->set('sdk_base', self::ENTERPRISE)->save();
     $settings->set('allowed_portals', [])->save();
+    self::assertSame(404, $controller->get(self::MAP)->getStatusCode());
     $settings->set('catalog', [
       self::MAP => [
         'name' => 'Trails',
@@ -80,7 +86,16 @@ final class PortalIsolationTest extends KernelTestBase {
       'item' => $entry,
     ], [self::ENTERPRISE]));
 
+    $controller = ItemData::create($this->container);
+    $response = $controller->get(self::MAP);
+    self::assertSame(200, $response->getStatusCode());
+    $payload = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    self::assertSame($entry['source'], $payload['item']['source']);
+    self::assertFalse($payload['viewer']['interactive']);
+    self::assertFalse($payload['viewer']['autoload']);
+
     $settings->set('allowed_portals', [])->save();
+    self::assertSame(404, $controller->get(self::MAP)->getStatusCode());
     self::assertNull(ApprovedItem::lookup($settings, self::MAP));
     $fallback = ApprovedItem::description($settings, NULL, 'Trail heads along the river.');
     self::assertSame('Trail heads along the river.', $fallback['#plain_text']);
@@ -117,6 +132,19 @@ final class PortalIsolationTest extends KernelTestBase {
     self::assertSame(SupportedTypes::FEATURE_LAYER, $entry['kind']);
     self::assertSame(PortalBoundary::PUBLIC_ORIGIN, $entry['portal']);
     self::assertFalse(SupportedTypes::isInteractiveKind($entry['kind']));
+    $settings->set('autoload', TRUE)->save();
+    $controller = ItemData::create($this->container);
+    $response = $controller->get(self::MAP);
+    self::assertSame(200, $response->getStatusCode());
+    $payload = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    self::assertFalse($payload['viewer']['interactive']);
+    self::assertFalse($payload['viewer']['autoload']);
+    self::assertSame('County trails', $payload['item']['attribution']);
+    self::assertArrayNotHasKey('fields', $payload['item']);
+    self::assertArrayNotHasKey('capabilities', $payload['item']);
+    self::assertArrayNotHasKey('max_records', $payload['item']);
+    $settings->set('allowed_kinds', [SupportedTypes::MAP])->save();
+    self::assertSame(404, $controller->get(self::MAP)->getStatusCode());
   }
 
   /**

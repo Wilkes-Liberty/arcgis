@@ -10,6 +10,8 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\arcgis\ApprovedItem;
+use Drupal\arcgis\PortalBoundary;
+use Drupal\arcgis\SupportedTypes;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpEntityToolTrait;
 use Drupal\mcp_sentinel\Plugin\tool\Tool\McpGovernedToolBase;
 use Drupal\tool\Attribute\Tool;
@@ -147,7 +149,9 @@ final class GetItem extends McpGovernedToolBase {
   private function report(array $values): ?array {
     $policy = $this->configFactory->get('arcgis.settings');
     $item = ApprovedItem::lookup($policy, $values['item_id']);
-    if (!$item) {
+    // The catalog can also contain link-only entries outside this tool's scope.
+    if (!$item || !SupportedTypes::isInteractiveKind($item['kind'])
+      || !PortalBoundary::isPublicPortal($item['portal'])) {
       return NULL;
     }
     return [

@@ -57,6 +57,14 @@ final class EditorGuide extends ControllerBase {
         $this->t('At a narrow width, use Tab to reach the view controls and Enter or Space to show or hide the map. Press Escape to close an open view. Check the description and data link with the interactive view unavailable. Check that every required layer is visible while signed out.'),
       ],
     ];
+    if ($this->moduleHandler()->moduleExists('arcgis_media')) {
+      $steps['media'] = [
+        $this->t('Reuse an approved item in text'),
+        $this->moduleHandler()->moduleExists('media_library')
+          ? $this->t('Use the Media Library button if your text format offers it. Select a published item and choose ArcGIS text and source when available. Check the text and link in a draft. This display stays static for visitors. For interactive controls, place the map or scene block instead.')
+          : $this->t('Ask a site builder to configure the ArcGIS text and source display for reusable Media. It shows the description and approved link. For interactive controls, place the map or scene block.'),
+      ];
+    }
     $build = [];
     foreach ($steps as $key => [$title, $description]) {
       $build[$key] = [
@@ -73,6 +81,16 @@ final class EditorGuide extends ControllerBase {
       $links['visualizations.placements'] = [
         $this->t('Find ArcGIS placements'),
         ['query' => ['type' => 'arcgis_item']],
+      ];
+    }
+
+    if ($this->moduleHandler()->moduleExists('arcgis_media')) {
+      $links['entity.media.collection'] = [$this->t('Browse Media'), []];
+    }
+    if ($this->moduleHandler()->moduleExists('content_doctor')) {
+      $links['content_doctor.report'] = [
+        $this->t('Review embedded frames'),
+        ['query' => ['rule' => 'iframe']],
       ];
     }
 

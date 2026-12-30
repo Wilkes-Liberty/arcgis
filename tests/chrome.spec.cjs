@@ -109,6 +109,33 @@ test('Space toggles the scene chrome without an iframe', async ({ page }) => {
   await expect(control).toBeFocused();
 });
 
+test.describe('touch navigation', () => {
+  test.use({ hasTouch: true, viewport: { width: 320, height: 640 } });
+
+  test('a tap starts only the chosen viewer and keeps the alternative available', async ({ page }) => {
+    const requests = [];
+    page.on('request', (request) => {
+      if (!request.url().startsWith(pageUrl.split('/tests/')[0])) {
+        requests.push(request.url());
+      }
+    });
+    await page.goto(pageUrl);
+    const scene = page.locator('figure[data-arcgis-kind="scene"]');
+    const control = scene.locator('.arcgis-item__toggle');
+    await expect(control).toBeVisible();
+    expect(requests).toEqual([]);
+    await control.tap();
+    await expect(control).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(() => requests.length).toBeGreaterThan(0);
+    await expect(page.locator('figure[data-arcgis-kind="map"] .arcgis-item__toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(scene.getByRole('link')).toBeVisible();
+    await control.tap();
+    await expect(control).toHaveAttribute('aria-expanded', 'false');
+    await expect(scene.getByText('Volcanic terrain')).toBeVisible();
+    await expect(scene.locator('arcgis-scene, iframe')).toHaveCount(0);
+  });
+});
+
 test('320px reflow keeps controls and fallback text on screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto(pageUrl);

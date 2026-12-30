@@ -1,6 +1,8 @@
 # ArcGIS MCP
 
-Check a map or scene against the local ArcGIS catalog. Supply the approved
+Check a public ArcGIS Online map or scene against the local catalog.
+The tool excludes Enterprise items and feature layers even when editors
+can place them as links. Supply the approved
 item’s 32-character ID in lowercase hexadecimal. The tool returns the item
 type and the site settings for interaction, automatic loading, layers and
 the legend. It never contacts the portal. Once you withdraw approval, the
