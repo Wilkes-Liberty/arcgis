@@ -141,6 +141,11 @@ test('320px reflow keeps controls and fallback text on screen', async ({ page })
   await page.goto(pageUrl);
   for (const figure of await page.locator('figure.arcgis-item').all()) {
     expect(await figure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    for (const target of await figure.locator('figcaption > a, summary').all()) {
+      const box = await target.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(24);
+      expect(box.width).toBeGreaterThanOrEqual(24);
+    }
   }
   const embed = page.locator('#media-embed .arcgis-item');
   await expect(embed.getByRole('link')).toBeVisible();
