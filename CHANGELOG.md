@@ -1,6 +1,6 @@
 # ArcGIS changes
 
-## Unreleased
+## 1.0.1
 
 Maps and scenes placed through Block layout or Layout Builder now keep
 their controls and **How to explore this view** instructions with the
@@ -8,6 +8,9 @@ description and source link. Rebuild caches after updating. Existing
 placements need no configuration changes.
 
 See [issue #11](https://git.drupalcode.org/project/arcgis/-/work_items/11).
+
+The catalog form now explains the allowed range when an administrator
+enters a maximum outside 1 to 2,000 records.
 
 ## 1.0.0
 
